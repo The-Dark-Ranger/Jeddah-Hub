@@ -1,6 +1,7 @@
 /* The site's own safety helpers, tested directly (no browser needed): what
  * emails do with a name a person typed, and which photo addresses a page
  * will load. */
+import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { confirmEmail } from '../../src/lib/emails/confirm';
 import { inviteRecord, memberInvite } from '../../src/lib/emails/invite';
@@ -105,4 +106,15 @@ test('only photo addresses are loaded as photos', () => {
     'vbscript:x', '//evil.example/a.png', '/api/other', 'not a url', '', null, 42]) {
     expect(safeImageSrc(bad), String(bad)).toBeUndefined();
   }
+});
+
+test("Firebase's server library loads the way production loads it", () => {
+  // Vercel's runtime won't require() an ES module, and jwks-rsa 4 (pulled in
+  // by firebase-admin/auth) requires jose 6, which is one: every account
+  // route failed in production while working here. package.json pins
+  // jwks-rsa 3 (CommonJS jose 4) until that changes.
+  const out = execFileSync(process.execPath, ['--no-experimental-require-module', '-e',
+    "const {initializeApp}=require('firebase-admin/app');require('firebase-admin/auth').getAuth(initializeApp({projectId:'demo'}));"
+    + "require(require.resolve('jwks-rsa',{paths:[require.resolve('firebase-admin/auth')]}));console.log('ok')"], { encoding: 'utf8' });
+  expect(out.trim()).toBe('ok');
 });

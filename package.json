@@ -51,6 +51,7 @@
     "sharp": "^0.35.5",
     "source-map-js": "^1.2.2",
     "@grpc/grpc-js": "^1.14.6",
-    "@fastify/busboy": "^3.2.3"
+    "@fastify/busboy": "^3.2.3",
+    "jwks-rsa": "3.2.2"
   }
 }

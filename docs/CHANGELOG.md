@@ -5,6 +5,9 @@ which has the full description and how it was tested.
 
 ## November 2026
 
+### 29 November
+- Fixed: inviting a member, creating their login, resetting a one-time password and removing a member all failed on the live site ("Failed to Send"). Firebase's server library couldn't load there: one of its parts (jwks-rsa 4) loads another (jose 6) in a way Vercel's servers refuse, though it worked on a computer. It now uses jwks-rsa 3, and a test loads the library the way the live site does.
+
 ### 17 November
 - Phones: the dashboard's post list (Blog Posts) no longer makes the page wider than the screen when a post has a long title, which made the browser zoom the whole dashboard out. Long titles now wrap.
 

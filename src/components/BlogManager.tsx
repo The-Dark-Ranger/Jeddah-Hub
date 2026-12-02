@@ -2,7 +2,7 @@
 
 /* Shared blog editor and list used by the three Blogs dashboard pages. */
 import { useState, useEffect, useId } from 'react';
-import { collection, addDoc, getDocs, query, orderBy, where, updateDoc, deleteDoc, doc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, query, where, updateDoc, deleteDoc, doc } from 'firebase/firestore';
 import { useTranslations } from 'next-intl';
 import { db } from '@/lib/firebase';
 import { UserProfile } from '@/lib/auth';
@@ -14,6 +14,7 @@ import { safePhotoUrl } from '@/lib/sanitize';
 import { refreshPublicPages } from '@/lib/spotlight';
 import ImageUploader from '@/components/ImageUploader';
 import styles from './BlogManager.module.css';
+import { newestFirst } from '@/lib/dates';
 
 /** Extra photos on one post (firestore.rules allows the same number). */
 const MAX_POST_PHOTOS = 12;
@@ -109,10 +110,10 @@ export default function BlogManager({ user }: { user: UserProfile }) {
     setLoadFailed(false);
     try {
       const q = canReview
-        ? query(collection(db, 'blogs'), orderBy('createdAt', 'desc'))
-        : query(collection(db, 'blogs'), where('authorId', '==', user.uid), orderBy('createdAt', 'desc'));
+        ? collection(db, 'blogs')
+        : query(collection(db, 'blogs'), where('authorId', '==', user.uid));
       const snap = await getDocs(q);
-      const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as BlogPost));
+      const data = newestFirst(snap.docs.map(d => ({ id: d.id, ...d.data() } as BlogPost)));
       setPosts(data);
       return data;
     } catch (err) {

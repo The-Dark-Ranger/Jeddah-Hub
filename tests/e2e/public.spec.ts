@@ -244,8 +244,22 @@ test('photos come in smaller copies on request, and only at the allowed widths',
   expect(small.headers()['content-type']).toBe('image/webp');
   expect(small.headers()['cache-control']).toContain('immutable');
   expect((await sharp(await small.body()).metadata()).width).toBe(96);
+  // Made-up parameters are refused: each would be a new, uncached address.
+  expect((await request.get(`${path}?w=96&x=1`)).status()).toBe(404);
   // Any other width is ignored: the CDN only ever keeps the listed sizes.
   expect((await request.get(`${path}?w=97`)).headers()['content-type']).toBe('image/jpeg');
   // A photo the image library can't read still arrives, full size.
   expect((await request.get(`${PHOTO_PATH}?w=96`)).headers()['content-type']).toBe('image/jpeg');
+});
+
+test('the join banner buttons keep a normal height on phones, in Arabic too', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const locale of ['en', 'ar']) {
+    await page.goto(`/${locale}`);
+    for (const href of ['become-a-shaper', 'contact']) {
+      const box = await page.locator(`footer a[href$="/${href}"]`).first().boundingBox();
+      // A wrapping column once sized these as if stacked: ~100px ovals in Arabic.
+      expect(box!.height, `${locale} ${href}`).toBeLessThan(64);
+    }
+  }
 });

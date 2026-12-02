@@ -6,7 +6,7 @@ import { useState, useEffect, useCallback, useId } from 'react';
 import DashSearch, { matchesQuery } from '@/components/dashboard/DashSearch';
 import DashSkeleton from '@/components/dashboard/DashSkeleton';
 import LoadFailed from '@/components/dashboard/LoadFailed';
-import { collection, getDocs, setDoc, deleteDoc, updateDoc, deleteField, doc, query, orderBy } from 'firebase/firestore';
+import { collection, getDocs, setDoc, deleteDoc, updateDoc, deleteField, doc } from 'firebase/firestore';
 import { db, auth } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
 import { useTranslations, useLocale } from 'next-intl';
@@ -19,6 +19,7 @@ import ViewMoreButton, { useViewMore } from '@/components/dashboard/ViewMore';
 import styles from './Members.module.css';
 import { ROLE_ACCENT } from '@/lib/roleColors';
 import { intlLocale } from '@/lib/dates';
+import { newestFirst } from '@/lib/dates';
 
 type UserRole = 'curator' | 'vice_curator' | 'impact_officer' | 'shaper' | 'alumni';
 
@@ -88,8 +89,8 @@ export default function MembersPage() {
     if (!quiet) setLoading(true);
     setLoadFailed(false);
     try {
-      const snap = await getDocs(query(collection(db, 'role_assignments'), orderBy('createdAt', 'desc')));
-      const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as RoleAssignment));
+      const snap = await getDocs(collection(db, 'role_assignments'));
+      const list = newestFirst(snap.docs.map(d => ({ id: d.id, ...d.data() } as RoleAssignment)));
       setAssignments(list);
       // Anyone who has signed in moves out of Pending into "Recently
       // joined" (Acknowledge clears them). Sign-in times come from the

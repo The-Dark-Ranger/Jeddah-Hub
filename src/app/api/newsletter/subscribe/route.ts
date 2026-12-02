@@ -81,10 +81,19 @@ export async function POST(req: NextRequest) {
   // The email is the whole point of this step: without one, say so.
   if (!(await withinEmailBudget())) return json({ error: 'unavailable' }, 503);
 
-  const token = randomBytes(24).toString('base64url');
+  let token: string;
   try {
-    // A new request replaces an older one (and its token) for the address.
-    await db.doc(`newsletter_pending/${id}`).set({ email, locale: lang, token, requestedAt: new Date().toISOString() });
+    // Asking again resends the same, still-valid link, so a second signup
+    // (by anyone) never breaks the link the owner may be about to open.
+    const ref = db.doc(`newsletter_pending/${id}`);
+    const earlier = await ref.get();
+    const requestedAt = Date.parse(String(earlier.get('requestedAt') ?? ''));
+    if (earlier.exists && typeof earlier.get('token') === 'string' && Date.now() - requestedAt < CONFIRM_TTL_MS) {
+      token = earlier.get('token') as string;
+    } else {
+      token = randomBytes(24).toString('base64url');
+      await ref.set({ email, locale: lang, token, requestedAt: new Date().toISOString() });
+    }
   } catch (err) {
     console.error('[newsletter] save failed', err);
     return json({ error: 'save_failed' }, 500);

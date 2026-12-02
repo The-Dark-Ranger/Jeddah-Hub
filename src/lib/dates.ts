@@ -14,3 +14,19 @@ const HUB_TIME_ZONE = 'Asia/Riyadh';
 export function formatDate(value: string | number | Date, locale: string, options: Intl.DateTimeFormatOptions) {
   return new Date(value).toLocaleDateString(intlLocale(locale), { timeZone: HUB_TIME_ZONE, ...options });
 }
+
+/** Milliseconds for a stored date: an ISO string, a Firestore Timestamp, or
+ *  nothing (0, so undated documents sort last instead of vanishing). */
+export function timeOfDate(v: unknown): number {
+  if (typeof v === 'string') return Date.parse(v) || 0;
+  const t = v as { toMillis?: () => number } | null | undefined;
+  return typeof t?.toMillis === 'function' ? t.toMillis() : 0;
+}
+
+/** Newest first by `createdAt`. Sorting here rather than with a Firestore
+ *  orderBy keeps every document: orderBy silently leaves out any document
+ *  without the field (an old or hand-made one), and orderBy plus a filter
+ *  needs a composite index. */
+export function newestFirst<T extends { createdAt?: unknown }>(docs: T[]): T[] {
+  return [...docs].sort((a, b) => timeOfDate(b.createdAt) - timeOfDate(a.createdAt));
+}

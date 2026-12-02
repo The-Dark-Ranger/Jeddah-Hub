@@ -118,6 +118,14 @@ describe('initiative teams: what a lead can change', () => {
     await assertFails(updateDoc(init(as('lead')), { members: [TEAM[0], TEAM[2], TEAM[3]] }));
     await assertFails(updateDoc(init(as('lead')), { members: TEAM.slice(1) }));
   });
+  it('cannot hide a removal behind a duplicate, or add an oversized entry', async () => {
+    // The lead doubled, a member quietly dropped and one added: the list
+    // still grows by exactly one.
+    await assertFails(updateDoc(init(as('lead')), { members: [TEAM[0], TEAM[0], TEAM[1], TEAM[3], { userId: 'x', role: 'Member' }] }));
+    await assertFails(updateDoc(init(as('lead')), { members: [...TEAM, 'x'.repeat(200)] }));
+    await assertFails(updateDoc(init(as('lead')), { members: [...TEAM, { userId: 'x'.repeat(200), role: 'Member' }] }));
+    await assertFails(updateDoc(init(as('lead')), { members: [...TEAM, { role: 'Member' }] }));
+  });
   it('cannot swap or re-badge members', async () => {
     await assertFails(updateDoc(init(as('lead')), { members: [TEAM[0], TEAM[1], { userId: 'x', role: 'Member' }, TEAM[3]] }));
     await assertFails(updateDoc(init(as('lead')), { members: [TEAM[0], TEAM[1], { userId: 'mate', role: 'Co-Lead' }, TEAM[3]] }));

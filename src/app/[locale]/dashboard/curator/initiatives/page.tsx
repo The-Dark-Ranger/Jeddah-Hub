@@ -6,9 +6,7 @@
  * alone (firestore.rules agrees); when an impact officer archives or
  * restores an initiative, the curators get a notice on their Overview. */
 import { useState, useEffect, useCallback, useId, type Dispatch, type SetStateAction } from 'react';
-import {
-  collection, addDoc, getDocs, updateDoc, doc, query, orderBy, where, arrayUnion, type QuerySnapshot,
-} from 'firebase/firestore';
+import { collection, addDoc, getDocs, updateDoc, doc, query, where, arrayUnion, type QuerySnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
 import { useTranslations, useLocale } from 'next-intl';
@@ -18,7 +16,7 @@ import InitiativeCover from '@/components/InitiativeCover';
 import { uniqueInitiativeSlug } from '@/lib/slug';
 import { normalizeRole } from '@/lib/role';
 import { intlLocale } from '@/lib/dates';
-import { setSpotlight } from '@/lib/spotlight';
+import { refreshPublicPages, setSpotlight } from '@/lib/spotlight';
 import SearchSelect from '@/components/dashboard/SearchSelect';
 import LoadFailed from '@/components/dashboard/LoadFailed';
 import { useBusy } from '@/components/dashboard/useBusy';
@@ -38,6 +36,7 @@ import TeamRoleSelect, { teamRoleLabel } from '@/components/dashboard/TeamRoleSe
 import { CategoryLabel } from '@/lib/categoryLabel';
 import { safeColor } from '@/lib/activityTypes';
 import RequestQueue from './RequestQueue';
+import { newestFirst } from '@/lib/dates';
 import {
   errorCode, isLeadRole,
   type InitiativeMember, type MemberEntry, type MembershipRequest, type LeadRequest, type Proposal, type TeamRole,
@@ -208,19 +207,19 @@ export default function ManageInitiatives() {
       orNull(name, getDocs(query(collection(db, name), where('status', '==', 'pending'))));
     try {
       const [initSnap, usersSnap, leaveSnap, removalSnap, addSnap, proposalSnap] = await Promise.all([
-        getDocs(query(collection(db, 'initiatives'), orderBy('createdAt', 'desc'))),
+        getDocs(collection(db, 'initiatives')),
         getDocs(collection(db, 'users')),
         pending('leave_requests'), pending('removal_requests'), pending('member_add_requests'), pending('initiative_requests'),
       ]);
       // Hub Activities share the collection (they carry a `type`); very old
       // teams stored bare user ids.
-      const inits = initSnap.docs
+      const inits = newestFirst(initSnap.docs
         .filter(d => !d.data().type)
         .map(d => {
           const data = d.data();
           const members = ((data.members || []) as MemberEntry[]).map(m => (typeof m === 'string' ? { userId: m } : m));
           return { id: d.id, ...data, members } as Initiative;
-        });
+        }));
       const titled = <R,>(snap: QuerySnapshot | null): R[] => (snap?.docs ?? []).map(d => {
         const data = d.data();
         const title = data.initiativeTitle || inits.find(i => i.id === data.initiativeId)?.title || data.initiativeId;
@@ -304,6 +303,8 @@ export default function ManageInitiatives() {
           await updateDoc(doc(db, 'initiatives', editingId), { ...fields, slug });
           patch(editingId, () => ({ ...fields, slug, color: fields.color ?? undefined }));
         }
+        // Visitors see the change straight away, not after the page cache.
+        void refreshPublicPages();
         closeModal();
       } catch (err) {
         console.error('Failed to save the initiative:', errorCode(err));
@@ -327,6 +328,7 @@ export default function ManageInitiatives() {
         alert(saveFailed(err));
       }
       // After a partial failure too, so what was added shows (and the button goes).
+      void refreshPublicPages();
       await load(true);
     });
   };
@@ -365,6 +367,7 @@ export default function ManageInitiatives() {
         return;
       }
       patch(init.id, () => change);
+      void refreshPublicPages();
       if (isImpact) await notifyCurators(archive ? 'archive_request' : 'restore_request', init);
     });
   };
@@ -383,6 +386,7 @@ export default function ManageInitiatives() {
           featuredAt: !init.featured ? new Date().toISOString() : null,
         });
         patch(init.id, () => ({ featured: !init.featured }));
+        void refreshPublicPages();
       } catch (err) {
         console.error('Failed to change what the homepage features:', errorCode(err));
         alert(saveFailed(err));

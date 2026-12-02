@@ -3,6 +3,16 @@
 What changed on the site, newest first. Each line links to its pull request,
 which has the full description and how it was tested.
 
+## December 2026
+
+### 2 December
+- The security rules from 14 November are live on the database. They had never been deployed, so curators' newer dashboard actions (giving a pending assignment its login, changing a member's status) were refused.
+- Curators' Initiatives page, Role Assignments and post lists show every item, including ones saved without a date: sorting in the database query used to leave those out, so the Initiatives page could say "No initiatives found" and offer to load the defaults.
+- Phones, Arabic: the "Become a Shaper" and "Partner With Us" buttons at the foot of every page were tall ovals; they're normal buttons again. The Overview's greeting keeps the "!" after the member's name in Arabic.
+- Theme: a first visit follows the device's light or dark setting and keeps following it (it used to be saved as if chosen); only the theme button saves a choice.
+- Security: an account's sign-in limit counts per network, so nobody can hold a member at "too many attempts" from elsewhere. Initiative leads' team changes must be exactly one ordinary entry (no hidden removals, no oversized entries). The photo routes refuse made-up parameters, won't decode oversized images, and don't keep a failed resize for a year. Asking for the newsletter again resends the same valid link instead of replacing it.
+- Impact officers' "Waiting for you" counts only the activity requests they can decide. Saving, archiving or featuring an initiative shows on the public site straight away.
+
 ## November 2026
 
 ### 29 November

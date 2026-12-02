@@ -117,10 +117,11 @@
   .brand {
     grid-column: 1 / -1;
     flex-direction: column;
+    flex-wrap: nowrap;
     gap: .75rem;
   }
   .description { max-width: 100%; }
-  .bottomInner { flex-direction: column; text-align: center; gap: .6rem; padding-bottom: max(1.1rem, env(safe-area-inset-bottom)); }
+  .bottomInner { flex-direction: column; flex-wrap: nowrap; text-align: center; gap: .6rem; padding-bottom: max(1.1rem, env(safe-area-inset-bottom)); }
   .bottomRight { flex-direction: column; gap: .6rem; }
   /* Comfortable finger targets on phones. */
   .link { min-height: 40px; min-width: 44px; display: inline-flex; align-items: center; }
@@ -179,7 +180,10 @@
 }
 
 @media (max-width: 640px) {
-  .ctaInner { padding: 1.75rem 1.25rem; flex-direction: column; align-items: stretch; text-align: center; }
+  /* nowrap: a wrapping column made browsers size the button row as if its
+   * buttons were stacked in Arabic (right to left), so both turned into
+   * ~100px-tall ovals. */
+  .ctaInner { padding: 1.75rem 1.25rem; flex-direction: column; flex-wrap: nowrap; align-items: stretch; text-align: center; }
   .ctaText { margin-inline: auto; }
   .ctaActions { justify-content: center; }
   .ctaPrimary, .ctaSecondary { flex: 1 1 140px; }

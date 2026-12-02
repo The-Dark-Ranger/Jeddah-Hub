@@ -154,10 +154,11 @@ only the Curator can change a curator's record or make someone a curator.
 then 8 seconds), then the form locks (30 seconds, doubling up to 15
 minutes). The server ([`/api/verify-recaptcha`](../src/app/api/verify-recaptcha/route.ts))
 checks the bot trap, the fill time and reCAPTCHA, then answers repeated tries
-on one account more slowly and allows 10 tries per account every 15 minutes
+on one account more slowly and allows 10 tries per account from one network every 15 minutes
 and 60 per network an hour, counted in the database so clearing the browser
-doesn't reset them. Only attempts that pass reCAPTCHA are counted, so nobody
-can lock a member out just by sending their address. The password check
+doesn't reset them. Only attempts that pass reCAPTCHA are counted, and an
+account's limit is per network, so nobody can lock a member out by sending
+their address from elsewhere. The password check
 itself is Firebase's, which has its own throttling. If the reCAPTCHA script
 is blocked (an ad blocker), the page says so instead of failing vaguely.
 

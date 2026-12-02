@@ -195,8 +195,13 @@ export default function DashboardHome() {
       // still surfaces here.
       ...(isCurator || isImpact ? [
         safe(['pendingActivityRequests'], async () => {
-          const [changes, legacy] = await Promise.all([countPending('activity_change_requests'), countPending('activity_requests')]);
-          next.pendingActivityRequests = changes + legacy;
+          // Impact officers decide only requests tied to an initiative (the
+          // hub-wide ones are the Curator's), so only those count for them.
+          const changes = isImpact
+            ? (await getDocs(query(collection(db, 'activity_change_requests'), where('status', '==', 'pending'))))
+                .docs.filter(d => !!d.get('initiativeId')).length
+            : await countPending('activity_change_requests');
+          next.pendingActivityRequests = changes + await countPending('activity_requests');
         }),
         safe(['pendingPosts'], async () => {
           next.pendingPosts = (await getCountFromServer(
@@ -374,7 +379,8 @@ export default function DashboardHome() {
       <RoleHero
         as="h1" role={role} photoURL={user.photoURL} name={name}
         eyebrow={today}
-        title={<>{greeting()}{name ? `, ${name}` : ''}!</>}
+        // <bdi> keeps a Latin name from pulling the "!" to the wrong side in Arabic.
+        title={<>{greeting()}{name ? <>{locale === 'ar' ? '، ' : ', '}<bdi>{name}</bdi></> : null}!</>}
       >
         <HeroLine>{t('loggedInAs')} <HeroBadge>{roleLabel}</HeroBadge></HeroLine>
       </RoleHero>

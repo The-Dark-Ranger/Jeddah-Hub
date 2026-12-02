@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getRawDoc, IMAGE_SOURCES } from '@/lib/publicData';
+import { getRawDoc, hashOf, IMAGE_SOURCES } from '@/lib/publicData';
 import { isRateLimited, clientIp } from '@/lib/rateLimit';
-import { photoResponse, requestedWidth } from '@/lib/photoResponse';
+import { hasOnlyParams, photoResponse, requestedWidth } from '@/lib/photoResponse';
 
 /* Serves a photo that is stored inline (as a data: URI) on a public
  * Firestore document, e.g. /api/img/initiatives/<id>/images.2?v=<hash>.
@@ -32,7 +32,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ collecti
   const raw = doc?.[m[1]];
   const value = m[2] !== undefined ? (Array.isArray(raw) ? raw[Number(m[2])] : undefined) : raw;
   const match = typeof value === 'string' ? DATA_RE.exec(value) : null;
-  if (!match) return new NextResponse(null, { status: 404 });
+  // `v` must be this photo's own hash: a made-up one would only be a way
+  // round the CDN's cache.
+  if (!match || !hasOnlyParams(req, ['v', 'w']) || new URL(req.url).searchParams.get('v') !== hashOf(value as string)) {
+    return new NextResponse(null, { status: 404 });
+  }
 
   return photoResponse(Buffer.from(match[2], 'base64'), match[1], requestedWidth(req));
 }

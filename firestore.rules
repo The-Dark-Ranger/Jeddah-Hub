@@ -343,18 +343,26 @@ service cloud.firestore {
     // (checking only the last one let a "Lead" badge in at the front, which
     // then looks like a lead missing access to a curator), and a lead can't
     // take another lead or co-lead off the team.
+    // Exactly one entry changes: nothing else is dropped or added alongside
+    // it (a duplicate in the new list could otherwise hide a removal), and
+    // an added entry is a member id of ordinary length, not a long string
+    // stored in a document every visitor reads.
     function leadTeamStep() {
       let before = resource.data.get('members', []);
       let after = request.resource.data.get('members', []);
       let added = after.removeAll(before);
       let removed = before.removeAll(after);
       return after == before
-             || (after.size() == before.size() - 1 && removed.size() == 1
+             || (after.size() == before.size() - 1 && removed.size() == 1 && added.size() == 0
                  && !((removed[0] is string ? removed[0] : removed[0].get('userId', ''))
                       in resource.data.get('leads', [])))
-             || (after.size() == before.size() + 1 && added.size() == 1
-                 && (added[0] is string
-                     || (added[0].keys().hasOnly(['userId', 'role'])
+             || (after.size() == before.size() + 1 && added.size() == 1 && removed.size() == 0
+                 && ((added[0] is string && added[0].size() > 0 && added[0].size() <= 128)
+                     || (added[0] is map
+                         && added[0].keys().hasOnly(['userId', 'role'])
+                         && added[0].get('userId', '') is string
+                         && added[0].get('userId', '').size() > 0
+                         && added[0].get('userId', '').size() <= 128
                          && added[0].get('role', 'Member') == 'Member')));
     }
 

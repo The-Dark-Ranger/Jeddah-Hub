@@ -32,7 +32,7 @@ import styles from './Login.module.css';
  *  - after 5 failed attempts the form locks, 30s doubling up to 15 min
  *    (kept in localStorage so a reload doesn't reset it)
  *  - the server checks the hidden field, the fill time and reCAPTCHA, then
- *    slows down repeated attempts and allows 10 per account every 15
+ *    slows down repeated attempts and allows 10 per account and network every 15
  *    minutes and 60 per network an hour (api/verify-recaptcha), which
  *    clearing storage can't reset. Firebase throttles the password check
  *    itself. */

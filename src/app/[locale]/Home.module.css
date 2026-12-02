@@ -235,7 +235,7 @@
 @media (max-width:400px) {
   .impactGrid { grid-template-columns:1fr; }
   .ctaButton,.secondaryButton { width:100%; justify-content:center; }
-  .heroButtons { flex-direction:column; align-items:center; }
+  .heroButtons { flex-direction:column; flex-wrap:nowrap; align-items:center; }
 }
 
 /* ── Hero: copy + Jeddah landmarks ── */

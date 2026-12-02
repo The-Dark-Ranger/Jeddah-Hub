@@ -599,3 +599,12 @@ test.describe('every dashboard page on a phone and a desktop', () => {
     }
   }
 });
+
+test('the curators\' Initiatives page lists every initiative, dated or not', async ({ page }) => {
+  // The seeded initiatives have no createdAt: sorting in the query used to
+  // leave them out, showing "No initiatives found" and the seed button.
+  await signIn(page, PEOPLE.curator);
+  await page.goto('/en/dashboard/curator/initiatives');
+  await expect(page.getByRole('heading', { name: 'Green Jeddah' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Load Default Initiatives/i })).toHaveCount(0);
+});

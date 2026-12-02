@@ -11,9 +11,9 @@ const SECRET = process.env.RECAPTCHA_SECRET_KEY;
 
 /* Sign-in attempts through the sign-in page, counted on the server across
  * every instance, so clearing the browser's storage doesn't reset them (the
- * page's own lockout lives in the browser). Per account: 10 tries in 15
- * minutes. Per network: 60 an hour, enough for a hub event where everyone
- * shares one Wi-Fi. The password check itself is Firebase's, which applies
+ * page's own lockout lives in the browser). Per account and network: 10
+ * tries in 15 minutes. Per network: 60 an hour, enough for a hub event
+ * where everyone shares one Wi-Fi. The password check itself is Firebase's, which applies
  * its own throttling to anyone who skips this page. */
 const LOGIN_PER_ACCOUNT = { limit: 10, windowMs: 15 * 60_000 };
 const LOGIN_PER_NETWORK = { limit: 60, windowMs: HOUR };
@@ -70,7 +70,9 @@ export async function POST(req: NextRequest) {
     // Both are counted on every such attempt, so an attacker spreading
     // guesses over many accounts still meets the per-network limit.
     const [accountUses, networkOk] = await Promise.all([
-      countUse(`login-account:${email}`, LOGIN_PER_ACCOUNT.limit, LOGIN_PER_ACCOUNT.windowMs),
+      // Per account *and* network: a stranger repeating a member's address
+      // from their own network only limits themselves, never the member.
+      countUse(`login-account:${email}:${clientIp(req)}`, LOGIN_PER_ACCOUNT.limit, LOGIN_PER_ACCOUNT.windowMs),
       withinLimit(`login-network:${clientIp(req)}`, LOGIN_PER_NETWORK.limit, LOGIN_PER_NETWORK.windowMs),
     ]);
     const uses = accountUses ?? 0;

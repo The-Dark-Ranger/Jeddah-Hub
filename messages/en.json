@@ -890,7 +890,7 @@
     "teamRoleLead": "Lead",
     "teamRoleCoLead": "Co-Lead",
     "memberDefaultRole": "Member",
-    "searchMembersPh": "Search by name, email, role or note…",
+    "searchMembersPh": "Search name, email or role…",
     "loadingDashboard": "Preparing your dashboard…",
     "fieldModeOptional": "Optional",
     "fieldModeRequired": "Required",

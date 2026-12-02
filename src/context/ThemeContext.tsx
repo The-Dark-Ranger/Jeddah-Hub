@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 type Theme = 'light' | 'dark';
@@ -25,9 +25,20 @@ function getInitialTheme(): Theme {
   return 'light';
 }
 
+/** Whether the visitor has picked a theme on this device before. */
+function hasSavedTheme(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const saved = localStorage.getItem('jh-theme');
+    if (saved === 'dark' || saved === 'light') return true;
+  } catch { /* storage blocked: fall back to the cookie */ }
+  return /(?:^|; )jh-theme=(?:dark|light)/.test(document.cookie);
+}
+
 function persistTheme(theme: Theme) {
   try { localStorage.setItem('jh-theme', theme); } catch { /* ignore */ }
-  // Cookie lets the server render the right data-theme on the next request.
+  // The cookie is the fallback the page's head script reads when storage
+  // is blocked.
   try {
     document.cookie = `jh-theme=${theme};path=/;max-age=31536000;SameSite=Lax`;
   } catch { /* ignore */ }
@@ -35,12 +46,24 @@ function persistTheme(theme: Theme) {
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  // Saved only once the visitor picks a theme with the button: until then
+  // the site keeps following their device's light/dark setting.
+  const chosen = useRef(hasSavedTheme());
 
   // Runs before paint, so a server/client theme difference never flashes.
   useLayoutEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    persistTheme(theme);
+    if (chosen.current) persistTheme(theme);
   }, [theme]);
+
+  // No choice made: follow the device when it switches (e.g. at sunset).
+  useEffect(() => {
+    let mq: MediaQueryList;
+    try { mq = window.matchMedia('(prefers-color-scheme: dark)'); } catch { return; }
+    const follow = () => { if (!chosen.current) setTheme(mq.matches ? 'dark' : 'light'); };
+    mq.addEventListener('change', follow);
+    return () => mq.removeEventListener('change', follow);
+  }, []);
 
   // True while a switch animation is running. A second tap mid-animation
   // would abort the first transition and snap, a visible jump on phones.
@@ -48,6 +71,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const toggleTheme = useCallback((e?: { clientX: number; clientY: number }) => {
     if (switching.current) return;
+    chosen.current = true;
     const next: Theme = theme === 'light' ? 'dark' : 'light';
     const html = document.documentElement;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

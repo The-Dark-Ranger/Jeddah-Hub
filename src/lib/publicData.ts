@@ -55,7 +55,7 @@ function fromFields(fields: Record<string, Value> | undefined): Record<string, u
 const DATA_URI = /^data:image\/(?:jpeg|png|webp|gif);base64,/;
 
 /** Short content hash, so a changed photo gets a new (uncached) URL. */
-function hashOf(s: string) {
+export function hashOf(s: string) {
   return createHash('sha1').update(s).digest('base64url').slice(0, 12);
 }
 

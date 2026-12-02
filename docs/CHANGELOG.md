@@ -3,8 +3,19 @@
 What changed on the site, newest first. Each line links to its pull request,
 which has the full description and how it was tested.
 
+## December 2026
+
+### 2 December
+- The security rules from 14 November are live on the database. They had never been deployed, so curators' newer dashboard actions (giving a pending assignment its login, changing a member's status) were refused.
+- Curators' Initiatives page, Role Assignments and post lists show every item, including ones saved without a date: sorting in the database query used to leave those out, so the Initiatives page could say "No initiatives found" and offer to load the defaults.
+- Phones, Arabic: the "Become a Shaper" and "Partner With Us" buttons at the foot of every page were tall ovals; they're normal buttons again. The Overview's greeting keeps the "!" after the member's name in Arabic.
+- Theme: a first visit follows the device's light or dark setting and keeps following it (it used to be saved as if chosen); only the theme button saves a choice.
+- Security: an account's sign-in limit counts per network, so nobody can hold a member at "too many attempts" from elsewhere. Initiative leads' team changes must be exactly one ordinary entry (no hidden removals, no oversized entries). The photo routes refuse made-up parameters, won't decode oversized images, and don't keep a failed resize for a year. Asking for the newsletter again resends the same valid link instead of replacing it.
+- Impact officers' "Waiting for you" counts only the activity requests they can decide. Saving, archiving or featuring an initiative shows on the public site straight away.
+
 ## November 2026
 
+<<<<<<< HEAD
 ### 26 November (branch feature/calendar-ui, not yet live)
 - Calendar invites through the hub's Google account: a curator links jeddahglobalshapers@gmail.com once (Dashboard > Calendar > Link Google Calendar; setup in docs/GOOGLE_CALENDAR.md), allowing calendar events only. From then on, every event is copied into the hub's Google Calendar with the invited members as guests, so Google emails the invites and its updates and cancellations, and members reply from their own calendar app. Replies show on each event within about 10 minutes. Deleting an event cancels its invites first. Events saved before linking, or while Google was unreachable, catch up on the next check. Only the hub's account can be linked; its key is kept where no browser can read it. Needs GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET in Vercel.
 
@@ -13,6 +24,10 @@ which has the full description and how it was tested.
 
 ### 22 November (branch feature/calendar-ui, not yet live)
 - Calendar, first look (example events only: nothing is saved and no emails are sent): a Calendar page in the dashboard for every member, with a week view on phones and a large month view and a seven-column week on laptops, and a calendar icon in the navbar on every page for signed-in members, showing this week's events. Four kinds of event: Initiative, Hub (organised by the hub, including public Hub Activities, which carry a Public tag), External (organised by others) and Deadline. Every member can add events for initiatives they're on, hub events and external events, and edit their own; initiative leads also edit their initiatives' events and add deadlines; curators, vice curators and impact officers manage everything. Members can invite up to 15 people per event, and the form says how many invites saving will send. Event details show who is organising and attending with their replies, and who is double-booked. On phones the type filters sit behind one Types button. "Preview as" switches between the curator, initiative lead and member views without changing anyone's real role.
+=======
+### 29 November
+- Fixed: inviting a member, creating their login, resetting a one-time password and removing a member all failed on the live site ("Failed to Send"). Firebase's server library couldn't load there: one of its parts (jwks-rsa 4) loads another (jose 6) in a way Vercel's servers refuse, though it worked on a computer. It now uses jwks-rsa 3, and a test loads the library the way the live site does.
+>>>>>>> origin/main
 
 ### 17 November
 - Phones: the dashboard's post list (Blog Posts) no longer makes the page wider than the screen when a post has a long title, which made the browser zoom the whole dashboard out. Long titles now wrap.

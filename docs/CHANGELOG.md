@@ -15,7 +15,9 @@ which has the full description and how it was tested.
 
 ## November 2026
 
-<<<<<<< HEAD
+### 29 November
+- Fixed: inviting a member, creating their login, resetting a one-time password and removing a member all failed on the live site ("Failed to Send"). Firebase's server library couldn't load there: one of its parts (jwks-rsa 4) loads another (jose 6) in a way Vercel's servers refuse, though it worked on a computer. It now uses jwks-rsa 3, and a test loads the library the way the live site does.
+
 ### 26 November (branch feature/calendar-ui, not yet live)
 - Calendar invites through the hub's Google account: a curator links jeddahglobalshapers@gmail.com once (Dashboard > Calendar > Link Google Calendar; setup in docs/GOOGLE_CALENDAR.md), allowing calendar events only. From then on, every event is copied into the hub's Google Calendar with the invited members as guests, so Google emails the invites and its updates and cancellations, and members reply from their own calendar app. Replies show on each event within about 10 minutes. Deleting an event cancels its invites first. Events saved before linking, or while Google was unreachable, catch up on the next check. Only the hub's account can be linked; its key is kept where no browser can read it. Needs GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET in Vercel.
 
@@ -24,10 +26,6 @@ which has the full description and how it was tested.
 
 ### 22 November (branch feature/calendar-ui, not yet live)
 - Calendar, first look (example events only: nothing is saved and no emails are sent): a Calendar page in the dashboard for every member, with a week view on phones and a large month view and a seven-column week on laptops, and a calendar icon in the navbar on every page for signed-in members, showing this week's events. Four kinds of event: Initiative, Hub (organised by the hub, including public Hub Activities, which carry a Public tag), External (organised by others) and Deadline. Every member can add events for initiatives they're on, hub events and external events, and edit their own; initiative leads also edit their initiatives' events and add deadlines; curators, vice curators and impact officers manage everything. Members can invite up to 15 people per event, and the form says how many invites saving will send. Event details show who is organising and attending with their replies, and who is double-booked. On phones the type filters sit behind one Types button. "Preview as" switches between the curator, initiative lead and member views without changing anyone's real role.
-=======
-### 29 November
-- Fixed: inviting a member, creating their login, resetting a one-time password and removing a member all failed on the live site ("Failed to Send"). Firebase's server library couldn't load there: one of its parts (jwks-rsa 4) loads another (jose 6) in a way Vercel's servers refuse, though it worked on a computer. It now uses jwks-rsa 3, and a test loads the library the way the live site does.
->>>>>>> origin/main
 
 ### 17 November
 - Phones: the dashboard's post list (Blog Posts) no longer makes the page wider than the screen when a post has a long title, which made the browser zoom the whole dashboard out. Long titles now wrap.

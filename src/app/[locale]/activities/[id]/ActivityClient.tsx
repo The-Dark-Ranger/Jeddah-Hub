@@ -15,6 +15,7 @@ import ActivityForm from './ActivityForm';
 import styles from './Activity.module.css';
 import { safeExternalUrl } from '@/lib/sanitize';
 import ErrorPanel from '@/components/ErrorPanel';
+import { EMBED_SANDBOX, isEmbedUrl } from '@/lib/embedPolicy';
 
 interface Highlight { name: string; tag: string; }
 
@@ -37,6 +38,8 @@ export interface Activity {
   customForm?: CustomForm;
   feedbackForm?: CustomForm;
   slug?: string;
+  /** An uploaded interactive page (/api/embed/<id>), shown sandboxed. */
+  embedUrl?: string;
 }
 
 /** `initial`: the activity loaded on the server (page.tsx), or null when
@@ -152,6 +155,7 @@ export default function ActivityClient({ initial }: { initial?: Activity | null 
   };
   const accent = safeColor(activity.color);
   const gallery = Array.isArray(activity.images) ? activity.images.filter(Boolean) : [];
+  const embedUrl = isEmbedUrl(activity.embedUrl) ? activity.embedUrl : null;
 
   return (
     <main
@@ -236,6 +240,30 @@ export default function ActivityClient({ initial }: { initial?: Activity | null 
           </button>
         </div>
       </section>
+
+      {/* The activity's own interactive page, sandboxed (src/lib/embedPolicy.ts):
+          it runs its own scripts but can't reach this site or the visitor's
+          sign-in. Full screen opens the same sandboxed page in its own tab. */}
+      {embedUrl && (
+        <section className={styles.section + ' ' + styles.embedSection} id="interactive">
+          <div className={styles.container}>
+            <div className={styles.embedFrameWrap}>
+              <iframe
+                src={embedUrl}
+                title={t('embedTitle', { title: activity.title })}
+                className={styles.embedFrame}
+                sandbox={EMBED_SANDBOX}
+                allow="fullscreen"
+                loading="lazy"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+            <a href={embedUrl} target="_blank" rel="noopener noreferrer" className={styles.embedOpen}>
+              {t('embedOpen')} ↗
+            </a>
+          </div>
+        </section>
+      )}
 
       {hasHighlights && (
         <section className={styles.section}>

@@ -6,6 +6,7 @@
 import { useId } from 'react';
 import { useTranslations } from 'next-intl';
 import ActivityAppearanceFields from '@/components/ActivityAppearanceFields';
+import ActivityEmbedField from '@/components/ActivityEmbedField';
 import RegistrationFormBuilder from '@/components/RegistrationFormBuilder';
 import type { ActivityFormData, ActivityKind } from '@/lib/activityTypes';
 import styles from '@/app/[locale]/dashboard/curator/activities/Activities.module.css';
@@ -65,6 +66,8 @@ export default function ActivityFormFields({ form, setForm, highlightsText, setH
       </div>
 
       <ActivityAppearanceFields form={form} setForm={setForm} />
+
+      <ActivityEmbedField form={form} setForm={setForm} />
 
       <div className={styles.formRow}>
         <div className={styles.field}>

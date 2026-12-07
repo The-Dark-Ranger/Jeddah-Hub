@@ -59,6 +59,7 @@ async function seed() {
       changeType: 'create', activityId: null, initiativeId: '', activityTitle: 'Yes', payload: { title: 'Yes' },
       proposedBy: 'author', proposedByName: 'Ann Author', status: 'approved', requestedAt: 'x',
     });
+    await setDoc(doc(db, 'embeds', 'EmBdEfGhIjKlMnOpQrSt'), { html: '<!doctype html><p>Hi</p>', uploadedBy: 'mate', createdAt: 'x' });
     await setDoc(doc(db, 'media', 'AbCdEfGhIjKlMnOpQrSt'), { data: 'data:image/jpeg;base64,/9j/', contentType: 'image/jpeg', uploadedBy: 'mate', createdAt: 'x' });
     await setDoc(doc(db, 'role_change_requests', 'pending1'), {
       initiativeId: 'init1', targetUserId: 'mate', fromRole: 'Member', toRole: 'Co-Lead',
@@ -270,6 +271,36 @@ describe('Hub Activity proposals: photos and form sizes', () => {
     await assertFails(send(fullForm({ imageUrl: 'x'.repeat(5000) })));
     await assertFails(send(fullForm({ images: ['/api/media/ok', 'vbscript:x'] })));
     await assertFails(send(fullForm({ images: many(41, i => `/api/media/p${i}`) })));
+  });
+  it('an interactive page only as an address of the site’s own sandboxed route', async () => {
+    await assertSucceeds(send(fullForm({ embedUrl: '/api/embed/EmBdEfGhIjKlMnOpQrSt' })));
+    await assertSucceeds(change({ embedUrl: '' }));
+    await assertFails(send(fullForm({ embedUrl: 'https://evil.example/page.html' })));
+    await assertFails(send(fullForm({ embedUrl: '/api/embed/../media/x' })));
+    await assertFails(send(fullForm({ embedUrl: 'data:text/html,<script>alert(1)</script>' })));
+  });
+});
+
+describe('interactive pages (embeds)', () => {
+  it('can be read one at a time, never listed', async () => {
+    await assertSucceeds(getDoc(doc(anon(), 'embeds', 'EmBdEfGhIjKlMnOpQrSt')));
+    await assertFails(getDocs(collection(anon(), 'embeds')));
+    await assertFails(getDocs(collection(as('cur'), 'embeds')));
+  });
+  it('are never written directly (uploads go through POST /api/embed)', async () => {
+    const page = { html: '<p>x</p>', createdAt: 'x' };
+    await assertFails(addDoc(collection(as('mate'), 'embeds'), { ...page, uploadedBy: 'mate' }));
+    await assertFails(addDoc(collection(as('cur'), 'embeds'), { ...page, uploadedBy: 'cur' }));
+    await assertFails(updateDoc(doc(as('mate'), 'embeds', 'EmBdEfGhIjKlMnOpQrSt'), { html: '<p>changed</p>' }));
+  });
+  it('can be deleted by the uploader only (or a curator)', async () => {
+    await assertFails(deleteDoc(doc(as('lead'), 'embeds', 'EmBdEfGhIjKlMnOpQrSt')));
+    await assertSucceeds(deleteDoc(doc(as('mate'), 'embeds', 'EmBdEfGhIjKlMnOpQrSt')));
+  });
+  it('a curator’s activity may only point at the sandboxed route', async () => {
+    await assertSucceeds(updateDoc(doc(as('cur'), 'initiatives', 'mine'), { embedUrl: '/api/embed/EmBdEfGhIjKlMnOpQrSt' }));
+    await assertFails(updateDoc(doc(as('cur'), 'initiatives', 'mine'), { embedUrl: 'https://evil.example/' }));
+    await assertFails(setDoc(doc(as('cur'), 'initiatives', 'new2'), { type: 'hub_activity', title: 'N', embedUrl: 'javascript:alert(1)' }));
   });
 });
 

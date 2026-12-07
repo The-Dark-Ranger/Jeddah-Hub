@@ -5,6 +5,12 @@ which has the full description and how it was tested.
 
 ## December 2026
 
+### 7 December (preview only, not yet live)
+- Hub Activities can carry an interactive page: in the activity editor, "Interactive page (optional)" takes an HTML file (one page with its own styles, scripts, pictures and fonts, up to 900 KB), and the activity's page shows it in a frame with an "Open full screen" link. A request from a member shows the reviewer a Preview link to try it first. The file runs in a sandbox with an empty origin of its own, so its scripts can't read the site's sign-ins, cookies or data or act as the visitor; it can still send its own forms and open links. Files are stored one per document (`embeds`), uploaded through the server with a daily limit per member, and never written by browsers directly.
+
+### 2 December (later)
+- Patched dependencies: minimatch 11.0.10 (two denial-of-service advisories: slow compiling of long wildcard patterns, and a pattern cache that could fill memory), cross-spawn 7.1.2, fast-xml-parser 5.12.1 and websocket-driver 0.8.3. 0 known vulnerabilities. These are used by the tooling and the Firebase libraries; the site never passes visitors' text to them.
+
 ### 2 December
 - The security rules from 14 November are live on the database. They had never been deployed, so curators' newer dashboard actions (giving a pending assignment its login, changing a member's status) were refused.
 - Curators' Initiatives page, Role Assignments and post lists show every item, including ones saved without a date: sorting in the database query used to leave those out, so the Initiatives page could say "No initiatives found" and offer to load the defaults.

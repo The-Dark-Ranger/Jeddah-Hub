@@ -219,20 +219,39 @@
 /* An uploaded interactive page (sandboxed iframe). The frame keeps a fixed,
    screen-relative height, since most such pages fill their own viewport. */
 .embedSection { padding-block: 2.5rem; }
+.embedHeader {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  margin-bottom: 1rem;
+}
+.embedHeading { margin: 0; font-size: clamp(1.25rem, 2.4vw, 1.6rem); font-weight: 800; color: var(--text-main); }
+.embedOpen {
+  display: inline-flex; align-items: center; gap: .45rem; flex: 0 0 auto;
+  padding: .55rem 1rem; border-radius: 999px;
+  border: 1px solid var(--border-color); background: var(--card-bg);
+  font-size: .88rem; font-weight: 600; color: var(--text-main);
+  transition: border-color .2s, color .2s;
+}
+.embedOpen svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.embedOpen:hover { border-color: var(--activity-accent, var(--primary-blue)); color: var(--activity-accent, var(--primary-blue)); }
+.embedOpen:focus-visible { outline: 2px solid var(--activity-accent, var(--primary-blue)); outline-offset: 2px; }
 .embedFrameWrap {
+  position: relative;
   border-radius: 16px; overflow: hidden;
   border: 1px solid var(--border-color);
   box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .35);
   background: var(--card-bg);
 }
-.embedFrame { display: block; width: 100%; height: min(82dvh, 820px); min-height: 460px; border: 0; }
-.embedOpen {
-  display: inline-flex; margin-top: .85rem;
-  font-size: .9rem; font-weight: 600; color: var(--activity-accent, var(--primary-blue));
+.embedFrame {
+  display: block; width: 100%; height: min(82dvh, 820px); min-height: 460px; border: 0;
+  background: transparent; opacity: 0; transition: opacity .35s ease;
 }
-.embedOpen:focus-visible { outline: 2px solid var(--activity-accent, var(--primary-blue)); outline-offset: 2px; }
+.embedFrameReady { opacity: 1; }
+.embedLoading { position: absolute; inset: 0; display: grid; place-items: center; }
+@media (prefers-reduced-motion: reduce) { .embedFrame { transition: none; } }
 @media (max-width: 600px) {
   .embedSection { padding-inline: .5rem; }
+  .embedHeader { padding-inline: .5rem; }
   .embedFrameWrap { border-radius: 12px; }
   .embedFrame { height: 78dvh; min-height: 420px; }
+  .embedOpen { padding: .45rem .8rem; font-size: .82rem; }
 }

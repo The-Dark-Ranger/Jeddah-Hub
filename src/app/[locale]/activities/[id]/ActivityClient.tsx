@@ -15,7 +15,8 @@ import ActivityForm from './ActivityForm';
 import styles from './Activity.module.css';
 import { safeExternalUrl } from '@/lib/sanitize';
 import ErrorPanel from '@/components/ErrorPanel';
-import { EMBED_SANDBOX, isEmbedUrl } from '@/lib/embedPolicy';
+import { isEmbedUrl } from '@/lib/embedPolicy';
+import ActivityEmbed from './ActivityEmbed';
 
 interface Highlight { name: string; tag: string; }
 
@@ -241,29 +242,7 @@ export default function ActivityClient({ initial }: { initial?: Activity | null 
         </div>
       </section>
 
-      {/* The activity's own interactive page, sandboxed (src/lib/embedPolicy.ts):
-          it runs its own scripts but can't reach this site or the visitor's
-          sign-in. Full screen opens the same sandboxed page in its own tab. */}
-      {embedUrl && (
-        <section className={styles.section + ' ' + styles.embedSection} id="interactive">
-          <div className={styles.container}>
-            <div className={styles.embedFrameWrap}>
-              <iframe
-                src={embedUrl}
-                title={t('embedTitle', { title: activity.title })}
-                className={styles.embedFrame}
-                sandbox={EMBED_SANDBOX}
-                allow="fullscreen"
-                loading="lazy"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-            <a href={embedUrl} target="_blank" rel="noopener noreferrer" className={styles.embedOpen}>
-              {t('embedOpen')} ↗
-            </a>
-          </div>
-        </section>
-      )}
+      {embedUrl && <ActivityEmbed src={embedUrl} title={activity.title} />}
 
       {hasHighlights && (
         <section className={styles.section}>

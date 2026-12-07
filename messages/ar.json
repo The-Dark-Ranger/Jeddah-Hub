@@ -185,7 +185,8 @@
     "fbCta": "شاركنا رأيك",
     "ratingOf": "{n} من ٥",
     "embedTitle": "الصفحة التفاعلية لـ {title}",
-    "embedOpen": "فتح بملء الشاشة"
+    "embedOpen": "ملء الشاشة",
+    "embedHeading": "استكشف"
   },
   "BecomeShaperPage": {
     "title": "كن صانعاً",

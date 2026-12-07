@@ -7,6 +7,7 @@
 import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { EMBED_MAX_BYTES, uploadEmbed } from '@/lib/embeds';
+import { EMBED_SANDBOX } from '@/lib/embedPolicy';
 import type { ActivityFormData } from '@/lib/activityTypes';
 import styles from './ActivityEmbedField.module.css';
 
@@ -49,7 +50,15 @@ export default function ActivityEmbedField({ form, setForm }: Props) {
       <legend className={styles.legend}>{t('embedLegend')}</legend>
       <p className={styles.hint} id={`${id}-hint`}>{t('embedHint')}</p>
 
-      {form.embedUrl ? (
+      {form.embedUrl ? (<>
+        <iframe
+          key={form.embedUrl}
+          src={form.embedUrl}
+          title={t('embedPreview')}
+          className={styles.previewFrame}
+          sandbox={EMBED_SANDBOX}
+          referrerPolicy="no-referrer"
+        />
         <div className={styles.row}>
           <span className={styles.attached}>{fileName || t('embedAttached')}</span>
           <a className={styles.link} href={form.embedUrl} target="_blank" rel="noopener noreferrer">{t('embedPreview')}</a>
@@ -58,7 +67,7 @@ export default function ActivityEmbedField({ form, setForm }: Props) {
             {t('embedRemove')}
           </button>
         </div>
-      ) : null}
+      </>) : null}
 
       <div className={styles.row}>
         <label className={styles.fileBtn}>

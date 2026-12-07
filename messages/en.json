@@ -186,7 +186,11 @@
     "ratingOf": "{n} out of 5",
     "embedTitle": "Interactive page for {title}",
     "embedOpen": "Full screen",
-    "embedHeading": "Explore"
+    "embedHeading": "Explore",
+    "embedLoading": "Loading the interactive page…",
+    "embedReload": "Reload",
+    "embedNewTab": "Open in a new tab",
+    "embedClose": "Exit full screen"
   },
   "BecomeShaperPage": {
     "title": "Become a Shaper",

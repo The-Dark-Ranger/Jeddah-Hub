@@ -3,7 +3,8 @@
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
-import { PEOPLE, PHOTO_ID, PHOTO_PATH, PHOTO_URI, PUBLISHED_POST } from './helpers';
+import { readFileSync } from 'node:fs';
+import { EMBED_ACTIVITY_SLUG, EMBED_ID, PEOPLE, PHOTO_ID, PHOTO_PATH, PHOTO_URI, PUBLISHED_POST } from './helpers';
 
 export default async function seed() {
   // A safety catch: the Admin SDK would otherwise reach for a real project.
@@ -54,9 +55,21 @@ export default async function seed() {
 
   await db.doc('settings/charter').set({ requireSignature: true });
 
+  // A Hub Activity with an interactive page; hidden from the homepage so the
+  // other tests' counts don't change.
+  await db.doc(`embeds/${EMBED_ID}`).set({
+    html: readFileSync(process.env.EMBED_FILE || 'tests/e2e/fixtures/embed.html', 'utf8'),
+    uploadedBy: PEOPLE.curator.uid, createdAt: '2026-01-01T00:00:00.000Z',
+  });
+  await db.doc('initiatives/interactive-demo').set({
+    type: 'hub_activity', title: 'Interactive Demo', slug: EMBED_ACTIVITY_SLUG, kind: 'workshop',
+    description: 'An activity with its own interactive page.', active: false, embedUrl: `/api/embed/${EMBED_ID}`,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  });
+
   // Compile the most used pages up front: the dev server builds each page on
   // its first visit, which could otherwise run into a test's time limit.
-  for (const path of ['/en', '/en/login', '/en/dashboard', '/en/dashboard/shaper/profile', '/en/dashboard/shaper/activities', '/en/dashboard/curator/activities', '/en/news', '/en/news/trees-along-the-corniche']) {
+  for (const path of ['/en', '/en/login', '/en/dashboard', '/en/dashboard/shaper/profile', '/en/dashboard/shaper/activities', '/en/dashboard/curator/activities', '/en/news', '/en/news/trees-along-the-corniche', `/api/embed/${EMBED_ID}`]) {
     await fetch(`http://localhost:3100${path}`).catch(() => {});
   }
 }

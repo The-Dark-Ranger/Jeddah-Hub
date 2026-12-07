@@ -186,7 +186,11 @@
     "ratingOf": "{n} من ٥",
     "embedTitle": "الصفحة التفاعلية لـ {title}",
     "embedOpen": "ملء الشاشة",
-    "embedHeading": "استكشف"
+    "embedHeading": "استكشف",
+    "embedLoading": "جارٍ تحميل الصفحة التفاعلية…",
+    "embedReload": "إعادة التحميل",
+    "embedNewTab": "فتح في علامة تبويب جديدة",
+    "embedClose": "الخروج من ملء الشاشة"
   },
   "BecomeShaperPage": {
     "title": "كن صانعاً",

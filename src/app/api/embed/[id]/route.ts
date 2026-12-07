@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getFirestore } from 'firebase-admin/firestore';
 import { adminApp } from '@/lib/firebaseAdmin';
-import { FIRESTORE_REST } from '@/lib/emulators';
+import { FIRESTORE_REST, USE_EMULATORS } from '@/lib/emulators';
 import { isRateLimited, clientIp } from '@/lib/rateLimit';
 import { EMBED_CSP } from '@/lib/embedPolicy';
 
@@ -14,9 +13,9 @@ import { EMBED_CSP } from '@/lib/embedPolicy';
  * sign-ins, call its APIs as the visitor, or change the page around it. Only
  * the site's own pages may frame it (frame-ancestors 'self').
  *
- * It is read with the server's own access (the same as the upload), so it
- * works whatever the database's public rules say; without a server key it
- * falls back to the public read that firestore.rules allows.
+ * It is read with the server's own access token (the same account as the
+ * upload), so it works whatever the database's public rules say; without a
+ * server key it falls back to the public read that firestore.rules allows.
  *
  * Embed documents are immutable (a new upload gets a new id), so the CDN
  * keeps a found page for a year. A missing page or a failed read gets a
@@ -44,33 +43,43 @@ function notice(status: number, en: string, ar: string): NextResponse {
 const notFound = () => notice(404, 'This interactive page is no longer available.', 'هذه الصفحة التفاعلية لم تعد متاحة.');
 const unavailable = () => notice(503, "This interactive page couldn't load. Try again in a moment.", 'تعذّر تحميل هذه الصفحة التفاعلية. حاول مرة أخرى بعد قليل.');
 
-/** The stored HTML, null when there's no such page, or 'error'. */
-async function readEmbed(id: string): Promise<string | null | 'error'> {
-  const app = adminApp();
-  if (app) {
-    try {
-      const snap = await getFirestore(app).collection('embeds').doc(id).get();
-      const html = snap.exists ? snap.get('html') : null;
-      return typeof html === 'string' && html ? html : null;
-    } catch (err) {
-      console.error('[embed] read failed', err);
-      return 'error';
-    }
+/** The server's own access token, so the read doesn't depend on the
+ *  database's public rules; null without a server key (public read). */
+async function serverToken(): Promise<string | null> {
+  if (USE_EMULATORS) return 'owner';
+  try {
+    const token = await adminApp()?.options.credential?.getAccessToken();
+    return token?.access_token ?? null;
+  } catch (err) {
+    console.error('[embed] no server token', err);
+    return null;
   }
+}
+
+/** The stored HTML, null when there's no such page, or 'error'. Read over
+ *  Firestore's REST interface: the Admin SDK's own connection fails on
+ *  documents of a few hundred KB ("Did not receive document"), which an
+ *  uploaded page often is. */
+async function readEmbed(id: string): Promise<string | null | 'error'> {
   if (!PROJECT) return 'error';
+  const token = await serverToken();
   try {
     const res = await fetch(
       `${FIRESTORE_REST}/projects/${encodeURIComponent(PROJECT)}/databases/(default)/documents/embeds/${id}`,
-      { signal: AbortSignal.timeout(8000), cache: 'no-store' },
+      {
+        signal: AbortSignal.timeout(10_000), cache: 'no-store',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      },
     );
     if (res.status === 404) return null;
     if (!res.ok) {
-      console.error('[embed] public read refused', res.status);
+      console.error('[embed] read refused', res.status);
       return 'error';
     }
     const doc = await res.json().catch(() => null) as { fields?: { html?: { stringValue?: string } } } | null;
     return doc?.fields?.html?.stringValue || null;
-  } catch {
+  } catch (err) {
+    console.error('[embed] read failed', err);
     return 'error';
   }
 }

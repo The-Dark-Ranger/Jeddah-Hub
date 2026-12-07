@@ -185,7 +185,8 @@
     "fbCta": "Share Your Feedback",
     "ratingOf": "{n} out of 5",
     "embedTitle": "Interactive page for {title}",
-    "embedOpen": "Open full screen"
+    "embedOpen": "Full screen",
+    "embedHeading": "Explore"
   },
   "BecomeShaperPage": {
     "title": "Become a Shaper",

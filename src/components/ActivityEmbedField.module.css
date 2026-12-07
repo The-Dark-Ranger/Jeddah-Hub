@@ -35,3 +35,7 @@
 }
 .error { margin: 0; font-size: 0.82rem; font-weight: 600; color: #dc2626; }
 .status { margin: 0; font-size: 0.82rem; color: var(--text-muted); }
+.previewFrame {
+  display: block; width: 100%; height: 340px; border: 1px solid var(--border-color);
+  border-radius: 10px; background: var(--card-bg);
+}

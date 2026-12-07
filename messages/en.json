@@ -183,7 +183,9 @@
     "fbThankYouTitle": "Thank you for your feedback!",
     "fbThankYouBody": "It helps us make the next one even better.",
     "fbCta": "Share Your Feedback",
-    "ratingOf": "{n} out of 5"
+    "ratingOf": "{n} out of 5",
+    "embedTitle": "Interactive page for {title}",
+    "embedOpen": "Open full screen"
   },
   "BecomeShaperPage": {
     "title": "Become a Shaper",
@@ -1069,7 +1071,19 @@
     "replySentQuestion": "Your email app should now be open with your reply. Once you've sent it, mark the message as replied.",
     "markAsReplied": "Mark as replied",
     "notSentYet": "Not sent yet",
-    "openMailFailed": "Couldn't open your email app. You can write to them from your email directly."
+    "openMailFailed": "Couldn't open your email app. You can write to them from your email directly.",
+    "embedLegend": "Interactive page (optional)",
+    "embedHint": "Upload an HTML file (a single page with its own styles and scripts) to show it on the activity's page. It runs in a sandbox, separate from the website and its sign-ins. Pictures and fonts must be inside the file. Up to 900 KB.",
+    "embedChoose": "Choose an HTML file",
+    "embedReplace": "Replace the file",
+    "embedRemove": "Remove",
+    "embedPreview": "Preview",
+    "embedAttached": "Interactive page attached",
+    "embedUploading": "Uploading…",
+    "embedNotHtml": "That isn't an HTML file. Choose a .html file.",
+    "embedTooLarge": "That file is too large (the limit is {max} KB). Shrink the pictures inside it and try again.",
+    "embedTooMany": "Too many uploads for now. Try again later.",
+    "embedFailed": "The file couldn't be uploaded. Check your connection and try again."
   },
   "CharterPage": {
     "eyebrow": "Global Shapers Community",

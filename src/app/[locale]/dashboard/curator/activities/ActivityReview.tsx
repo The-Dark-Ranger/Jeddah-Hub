@@ -11,6 +11,7 @@ import { useDialog } from '@/components/dashboard/useDialog';
 import { useSaveFailed } from '@/components/dashboard/useSaveFailed';
 import { safeColor, type CustomForm, type Highlight } from '@/lib/activityTypes';
 import { errorCode } from '@/lib/types';
+import { isEmbedUrl } from '@/lib/embedPolicy';
 import styles from './Activities.module.css';
 
 function ProposalFields({ fields }: { fields: Record<string, unknown> }) {
@@ -52,6 +53,11 @@ function ProposalFields({ fields }: { fields: Record<string, unknown> }) {
           {[imageUrl, ...images].filter(Boolean).slice(0, 12).map((src, i) => <img key={i} src={src} alt="" loading="lazy" />)}
         </span>
       )}
+      {/* Opened in its own tab, still sandboxed, so a reviewer can try the
+          uploaded page before approving it. */}
+      {'embedUrl' in fields && row('embedLegend', isEmbedUrl(fields.embedUrl)
+        ? <a href={fields.embedUrl} target="_blank" rel="noopener noreferrer">{t('embedPreview')} ↗</a>
+        : t('embedRemove'))}
       {typeof fields.active === 'boolean' && row('activityActiveLabel', fields.active ? t('yes') : t('no'))}
       {typeof fields.archived === 'boolean' && row('filterArchived', fields.archived ? t('yes') : t('no'))}
       {forms.map(([label, value]) => {

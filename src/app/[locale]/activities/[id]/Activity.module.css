@@ -215,3 +215,24 @@
 /* Yes/No answers: bigger radios and a full-height label, so they're easy to tap on a phone. */
 .checkRow input[type="radio"] { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--activity-accent, var(--primary-blue)); }
 .checkRow { min-height: 40px; }
+
+/* An uploaded interactive page (sandboxed iframe). The frame keeps a fixed,
+   screen-relative height, since most such pages fill their own viewport. */
+.embedSection { padding-block: 2.5rem; }
+.embedFrameWrap {
+  border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .35);
+  background: var(--card-bg);
+}
+.embedFrame { display: block; width: 100%; height: min(82dvh, 820px); min-height: 460px; border: 0; }
+.embedOpen {
+  display: inline-flex; margin-top: .85rem;
+  font-size: .9rem; font-weight: 600; color: var(--activity-accent, var(--primary-blue));
+}
+.embedOpen:focus-visible { outline: 2px solid var(--activity-accent, var(--primary-blue)); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .embedSection { padding-inline: .5rem; }
+  .embedFrameWrap { border-radius: 12px; }
+  .embedFrame { height: 78dvh; min-height: 420px; }
+}

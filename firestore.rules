@@ -770,19 +770,25 @@ service cloud.firestore {
     // checks reCAPTCHA, rate limits, that the form is open, and every
     // answer against that form's questions. Browsers can't write them
     // directly, so none of that can be skipped. Curators, vice curators and
-    // impact officers read them all; the member whose proposal created an
-    // activity (its `proposedBy`) reads that activity's own, for logging its
-    // impact. The only change allowed is marking them read; only curators
-    // and impact officers delete.
-    function createdActivity(activityId) {
-      return isAnyMember() && activityId is string
-             && get(/databases/$(database)/documents/initiatives/$(activityId)).data.get('proposedBy', '') == request.auth.uid;
+    // impact officers read them all. For logging an activity's impact, its
+    // own responses are also read by the member whose proposal created it
+    // (its `proposedBy`) and by the leads of the initiative it belongs to
+    // (its `initiativeId`). The only change allowed is marking them read;
+    // only curators and impact officers delete.
+    function activityTeam(activityId) {
+      let a = get(/databases/$(database)/documents/initiatives/$(activityId)).data;
+      let init = a.get('initiativeId', '');
+      return a.get('proposedBy', '') == request.auth.uid
+             || (init is string && init != '' && isLeadOf(init));
+    }
+    function readsActivityResponses(activityId) {
+      return isAnyMember() && activityId is string && activityTeam(activityId);
     }
     match /activity_responses/{docId} {
       allow create: if false;
-      allow read: if isCuratorOrImpact() || createdActivity(resource.data.activityId);
+      allow read: if isCuratorOrImpact() || readsActivityResponses(resource.data.activityId);
       allow delete: if isCuratorOrImpact();
-      allow update: if (isCuratorOrImpact() || createdActivity(resource.data.activityId))
+      allow update: if (isCuratorOrImpact() || readsActivityResponses(resource.data.activityId))
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
     }
 

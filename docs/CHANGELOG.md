@@ -5,6 +5,9 @@ which has the full description and how it was tested.
 
 ## December 2026
 
+### 9 December (not yet live)
+- Hub Activities: the leads of the initiative an activity belongs to can now read its registration and after-event responses too, like the member who created it: **View Responses** on Dashboard > My Hub Activities, read and mark read only, that activity's only (firestore.rules, with tests).
+
 ### 8 December, evening (not yet live)
 - Hub Activities: the member who created an activity or workshop (their proposal was approved) can now read its registration and after-event responses, alongside curators, vice curators and impact officers, for logging its impact. On Dashboard > My Hub Activities, their activity shows **View Responses**, with the number of new ones; it opens the same list as the curators' (answers, star averages, spreadsheet download), and opening it marks them read. They see only their own activities' responses, can't change or delete them, and other members see none (firestore.rules, with tests).
 

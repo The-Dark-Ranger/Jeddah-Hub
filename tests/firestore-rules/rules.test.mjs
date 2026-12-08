@@ -582,11 +582,12 @@ describe('private data and roles', () => {
 });
 
 describe('activity responses', () => {
-  // act1 was created from mate's proposal; act2 from someone else's.
+  // act1 was created from mate's proposal; act2 from someone else's, for
+  // init1 (whose leads are lead and colead, see the seed).
   const seed = () => env.withSecurityRulesDisabled(async c => {
     const d = c.firestore();
     await setDoc(doc(d, 'initiatives', 'act1'), { type: 'hub_activity', title: 'Mine', proposedBy: 'mate' });
-    await setDoc(doc(d, 'initiatives', 'act2'), { type: 'hub_activity', title: 'Theirs', proposedBy: 'lead' });
+    await setDoc(doc(d, 'initiatives', 'act2'), { type: 'hub_activity', title: 'Theirs', proposedBy: 'author', initiativeId: 'init1' });
     await setDoc(doc(d, 'activity_responses', 'r1'), { activityId: 'act1', formType: 'registration', answers: {}, read: false, submittedAt: 'x' });
     await setDoc(doc(d, 'activity_responses', 'r2'), { activityId: 'act2', formType: 'registration', answers: {}, read: false, submittedAt: 'x' });
   });
@@ -609,6 +610,21 @@ describe('activity responses', () => {
     // Another member, or someone without a role, sees none of them.
     await assertFails(getDocs(of('author', 'act1')));
     await assertFails(getDocs(of('norole', 'act1')));
+  });
+  it('the leads of the activity’s initiative read its responses and mark them read, and nothing more', async () => {
+    await seed();
+    for (const who of ['lead', 'colead']) {
+      await assertSucceeds(getDocs(of(who, 'act2')));
+      await assertSucceeds(getCountFromServer(query(of(who, 'act2'), where('read', '==', false))));
+    }
+    await assertSucceeds(updateDoc(doc(as('lead'), 'activity_responses', 'r2'), { read: true }));
+    await assertFails(updateDoc(doc(as('lead'), 'activity_responses', 'r2'), { answers: { x: 'changed' } }));
+    await assertFails(deleteDoc(doc(as('lead'), 'activity_responses', 'r2')));
+    // Not an activity outside their initiative, and not all at once.
+    await assertFails(getDocs(of('lead', 'act1')));
+    await assertFails(getDocs(collection(as('lead'), 'activity_responses')));
+    // A team member who isn't a lead doesn't.
+    await assertFails(getDocs(of('mate', 'act2')));
   });
   it('curators, vice curators and impact officers read every activity’s, as before', async () => {
     await seed();

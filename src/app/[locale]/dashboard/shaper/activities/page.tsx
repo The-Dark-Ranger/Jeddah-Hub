@@ -4,9 +4,9 @@
  * with the full form, follows what happened to it, and asks for changes to
  * the ones they proposed or that belong to an initiative they lead. Nothing
  * here touches the live site directly: a reviewer approves each request.
- * The member who proposed an activity also reads its registration and
- * after-event responses here (firestore.rules: activity_responses), to log
- * its impact. */
+ * The member who proposed an activity, and the leads of its initiative,
+ * also read its registration and after-event responses here
+ * (firestore.rules: activity_responses), to log its impact. */
 import { useState, useEffect, useCallback, useId } from 'react';
 import {
   collection, getCountFromServer, getDocs, addDoc, deleteDoc, doc, query, updateDoc, where, writeBatch,
@@ -33,9 +33,11 @@ import { errorCode } from '@/lib/types';
 
 interface LedInitiative { id: string; title: string; }
 
-/** Its responses are this member's to read: they created it, and it has a form. */
-const canSeeResponses = (a: HubActivity, uid: string) =>
-  a.proposedBy === uid && !!(a.customForm?.enabled || a.feedbackForm?.enabled);
+/** Its responses are this member's to read: they created it, or lead the
+ *  initiative it belongs to, and it has a form (firestore.rules). */
+const canSeeResponses = (a: HubActivity, uid: string, ledIds: ReadonlySet<string>) =>
+  (a.proposedBy === uid || (!!a.initiativeId && ledIds.has(a.initiativeId)))
+  && !!(a.customForm?.enabled || a.feedbackForm?.enabled);
 
 /** What the editor is doing: a new proposal, a change to a live activity,
  *  correcting a request still waiting, or sending a declined one again. */
@@ -73,6 +75,7 @@ export default function MyHubActivitiesPage() {
   const [responsesFor, setResponsesFor] = useState<HubActivity | null>(null);
 
   const uid = user?.uid;
+  const ledIdSet = new Set(ledInitiatives.map(l => l.id));
 
   /** Loads the page. `quiet` (after sending a request) keeps the page on
    *  screen instead of going back to the skeleton. */
@@ -95,8 +98,8 @@ export default function MyHubActivitiesPage() {
         .filter(a => a.proposedBy === uid || (a.initiativeId && ledIds.has(a.initiativeId)))
         .sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
       setActivities(mine);
-      // New responses on the ones this member created, without opening each.
-      const counts = await Promise.all(mine.filter(a => canSeeResponses(a, uid)).map(a =>
+      // New responses on the ones this member created or leads, without opening each.
+      const counts = await Promise.all(mine.filter(a => canSeeResponses(a, uid, ledIds)).map(a =>
         getCountFromServer(query(collection(db, 'activity_responses'), where('activityId', '==', a.id), where('read', '==', false)))
           .then(c => [a.id, c.data().count] as const)
           .catch(() => [a.id, 0] as const)));
@@ -254,7 +257,7 @@ export default function MyHubActivitiesPage() {
               const busy = isBusy(`activity:${a.id}`);
               return (
                 <ActivityCard key={a.id} activity={a}>
-                  {uid && canSeeResponses(a, uid) && (
+                  {uid && canSeeResponses(a, uid, ledIdSet) && (
                     <button type="button"
                       className={styles.responsesBtn + (responseCounts[a.id] > 0 ? ' ' + styles.responsesBtnHasNew : '')}
                       onClick={() => setResponsesFor(a)}>

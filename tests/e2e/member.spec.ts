@@ -493,7 +493,7 @@ test.describe('Hub Activities', () => {
     await expect(impact.getByRole('heading', { name: 'Tree planting day' })).toBeVisible();
   });
 
-  test('the member who created an activity reads its responses, and only theirs', async ({ page }) => {
+  test('the member who created an activity, and its initiative’s leads, read its responses, and only theirs', async ({ page, browser }) => {
     // An activity from Sara's approved proposal, with a registration form and
     // two answers (sent through the public form, which a local run can't
     // reach), and one from someone else's.
@@ -514,10 +514,16 @@ test.describe('Hub Activities', () => {
     await db.doc('activity_responses/resp1').set(answer('Huda', 'Saving for a home', '5'));
     await db.doc('activity_responses/resp2').set(answer('Omar', 'Investing basics', '4'));
     await db.doc('activity_responses/resp3').set({ ...answer('Not hers', 'x', '1'), activityId: 'someone-elses' });
+    // One for Green Jeddah, proposed by a team member: its lead (Lena) reads it too.
+    await db.doc('initiatives/green-talk').set({
+      type: 'hub_activity', title: 'Green Jeddah talk', slug: 'green-jeddah-talk', kind: 'workshop', active: false,
+      proposedBy: PEOPLE.shaper.uid, initiativeId: 'green-jeddah', customForm: form, createdAt: new Date(),
+    });
+    await db.doc('activity_responses/resp4').set({ ...answer('Reem', 'Planting near home', '3'), activityId: 'green-talk' });
 
     // Taken away again afterwards, so no other test sees them.
-    const cleanup = () => Promise.all(['initiatives/signers-workshop', 'initiatives/someone-elses',
-      'activity_responses/resp1', 'activity_responses/resp2', 'activity_responses/resp3'].map(d => db.doc(d).delete()));
+    const cleanup = () => Promise.all(['initiatives/signers-workshop', 'initiatives/someone-elses', 'initiatives/green-talk',
+      'activity_responses/resp1', 'activity_responses/resp2', 'activity_responses/resp3', 'activity_responses/resp4'].map(d => db.doc(d).delete()));
     try {
       const errors = watchErrors(page);
       await signIn(page, PEOPLE.signer);
@@ -536,6 +542,18 @@ test.describe('Hub Activities', () => {
       // Only Sara's activity has the button; she never sees the other one's.
       await expect(page.getByRole('button', { name: /View Responses/ })).toHaveCount(1);
       expect(errors).toEqual([]);
+
+      // Lena leads Green Jeddah: she reads the talk's responses, though she
+      // didn't propose it (and her own activity's, which she did).
+      const lead = await (await browser.newContext()).newPage();
+      const leadErrors = watchErrors(lead);
+      await signIn(lead, PEOPLE.lead);
+      await lead.goto('/en/dashboard/shaper/activities');
+      await expect(lead.getByRole('button', { name: /View Responses/ })).toHaveCount(2);
+      await lead.locator('[class*="card"]', { hasText: 'Green Jeddah talk' }).getByRole('button', { name: 'View Responses (1)' }).click();
+      await expect(lead.getByRole('dialog').getByRole('cell', { name: 'Planting near home' })).toBeVisible();
+      await expect(lead.getByRole('dialog')).not.toContainText('Saving for a home');
+      expect(leadErrors).toEqual([]);
     } finally {
       await cleanup();
     }

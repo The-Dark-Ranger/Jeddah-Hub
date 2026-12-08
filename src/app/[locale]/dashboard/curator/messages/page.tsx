@@ -212,7 +212,7 @@ export default function MessagesPage() {
       {/* Header */}
       <div className={styles.pageHeader}>
         <div>
-          <h2 className={styles.pageTitle}>{t('contactMessages')}</h2>
+          <h1 className={styles.pageTitle}>{t('contactMessages')}</h1>
           <p className={styles.pageSubtitle}>
             {t('messagesCount', { count: messages.length })}
             {unreadCount > 0 && <span className={styles.unreadBadge}>{unreadCount} {t('unreadSuffix')}</span>}

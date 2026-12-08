@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Site test: second page</title><link rel="stylesheet" href="assets/style.css"></head>
+<body>
+  <h1>Second page</h1>
+  <p id="query"></p>
+  <a id="back" href="index.html">Back</a>
+  <script>document.getElementById('query').textContent = 'answer ' + new URLSearchParams(location.search).get('a');</script>
+</body>
+</html>

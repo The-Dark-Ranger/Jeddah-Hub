@@ -93,6 +93,12 @@ service cloud.firestore {
              || (d.color is string && d.color.matches('^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$'));
     }
     // A user-entered link: empty, or an http(s) URL (never javascript:, data:, …).
+    // An activity's uploaded interactive page: only an address of the site's
+    // own sandboxed embed route (/api/embed/<id>, src/lib/embeds.ts).
+    function optEmbed(d) {
+      return !('embedUrl' in d) || d.embedUrl == null || d.embedUrl == ''
+             || (d.embedUrl is string && d.embedUrl.matches('^/api/embed/[A-Za-z0-9]{20}$'));
+    }
     function optUrl(d, key) {
       return !(key in d) || d[key] == null || d[key] == ''
              || (d[key] is string && d[key].size() <= 500 && d[key].matches('^https?://[^\\s]+$'));
@@ -369,11 +375,11 @@ service cloud.firestore {
     match /initiatives/{docId} {
       allow read: if true;
       // Every write: an activity's button link must be a real http(s) URL.
-      allow create: if optUrl(request.resource.data, 'ctaUrl') && optColor(request.resource.data)
+      allow create: if optUrl(request.resource.data, 'ctaUrl') && optColor(request.resource.data) && optEmbed(request.resource.data)
                     && (isCurator()
                         || (isImpactOfficer() && request.resource.data.get('featured', false) != true));
       allow delete: if isCurator();
-      allow update: if optUrl(request.resource.data, 'ctaUrl') && optColor(request.resource.data) && (isCurator()
+      allow update: if optUrl(request.resource.data, 'ctaUrl') && optColor(request.resource.data) && optEmbed(request.resource.data) && (isCurator()
                     || (isImpactOfficer()
                         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['featured', 'featuredAt']))
                     || (isSignedIn()
@@ -500,7 +506,8 @@ service cloud.firestore {
       return p is map
              && p.keys().hasOnly(['title', 'eyebrow', 'subtitle', 'description', 'date', 'location',
                                   'ctaText', 'ctaUrl', 'highlights', 'active', 'archived', 'kind',
-                                  'customForm', 'feedbackForm', 'imageUrl', 'images', 'color'])
+                                  'customForm', 'feedbackForm', 'imageUrl', 'images', 'color', 'embedUrl'])
+             && optEmbed(p)
              && optStr(p, 'title', 300) && optStr(p, 'eyebrow', 300) && optStr(p, 'subtitle', 500)
              && optStr(p, 'description', 10000) && optStr(p, 'date', 300) && optStr(p, 'location', 300)
              && optStr(p, 'ctaText', 200) && optUrl(p, 'ctaUrl') && optColor(p)
@@ -787,6 +794,30 @@ service cloud.firestore {
                     || (isSignedIn() && resource.data.uploadedBy == request.auth.uid);
     }
 
+    // One uploaded activity page (HTML) per document, served sandboxed by
+    // /api/embed/<id>; the same arrangement as media above. A whole site is
+    // a document listing its files (embed_files, below) by path. Uploads only
+    // arrive through POST /api/embed and /api/embed/file (server, Admin SDK),
+    // which check sizes, kinds of file, ownership and each member's daily
+    // limit. Documents are immutable.
+    match /embeds/{docId} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if false;
+      allow delete: if isCurator()
+                    || (isSignedIn() && resource.data.uploadedBy == request.auth.uid);
+    }
+
+    // One file of an uploaded site (a page, script, picture…), served
+    // sandboxed by /api/embed/<site>/<path>; the same arrangement as above.
+    match /embed_files/{docId} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if false;
+      allow delete: if isCurator()
+                    || (isSignedIn() && resource.data.uploadedBy == request.auth.uid);
+    }
+
     // ── settings ──
     // Hub-wide switches. Currently only settings/charter
     // { requireSignature }: whether members must sign the Community
@@ -939,6 +970,135 @@ service cloud.firestore {
                     && request.resource.data.status in ['approved', 'declined']
                     && request.resource.data.reviewedBy == request.auth.uid;
       allow delete: if isOwner(resource.data.requestedByUserId) || isCurator();
+    }
+    // ── calendar_events ──────────────────────────────────────────
+    // The hub calendar (Dashboard > Calendar). Every member sees every event.
+    // Who may write what:
+    //   - curators, vice curators and impact officers: any event;
+    //   - any member: hub and external events, and events of an initiative
+    //     they are on (as Lead, Co-Lead or Member);
+    //   - initiative leads: also deadlines of their initiatives, and editing
+    //     any event of their initiatives.
+    // Authors edit and delete their own events. createdBy is always the
+    // author's own uid and never changes. Members invite at most 15 other
+    // people per event; only managers invite every member at once
+    // (`allMembers`, which an edit by anyone else leaves as it was). `replies` (Yes / No / Maybe from the calendar
+    // invites) and `google` (how the event stands in the hub's Google
+    // Calendar) are written only by the server, never from the browser.
+    // Deleting is two steps: whoever may edit an event marks it
+    // `deleted: true`, then the server cancels its Google invite and removes
+    // it (POST /api/calendar/sync), so no invite is left behind.
+    function calendarOnTeam(initiativeId) {
+      let d = get(/databases/$(database)/documents/initiatives/$(initiativeId)).data;
+      let uid = request.auth.uid;
+      let team = d.get('members', []);
+      return uid in d.get('leads', []) || uid in team
+             || {'userId': uid, 'role': 'Member'} in team
+             || {'userId': uid, 'role': 'Lead'} in team
+             || {'userId': uid, 'role': 'Co-Lead'} in team
+             || {'userId': uid} in team;
+    }
+    function calendarDate(d, key) {
+      return d[key] is string && d[key].matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+    function calendarTime(d, key) {
+      return !(key in d) || d[key] == null || (d[key] is string && d[key].matches('^[0-2][0-9]:[0-5][0-9]$'));
+    }
+    function calendarEventOk(d) {
+      return d.keys().hasOnly(['title', 'kind', 'initiativeId', 'startDate', 'endDate', 'startTime', 'endTime',
+                               'weekly', 'repeatUntil', 'skipDates', 'location', 'notes', 'people',
+                               'outsideGuests', 'createdBy', 'createdAt', 'updatedAt', 'replies',
+                               'google', 'deleted', 'allMembers'])
+             && (!('allMembers' in d) || d.allMembers is bool)
+             && d.title is string && d.title.size() > 0 && d.title.size() <= 140
+             && d.kind in ['initiative', 'hub', 'external', 'deadline']
+             && (d.kind != 'initiative' || (d.get('initiativeId', '') is string && d.get('initiativeId', '') != ''))
+             && (d.kind in ['initiative', 'deadline'] || d.get('initiativeId', '') == '')
+             && calendarDate(d, 'startDate') && calendarDate(d, 'endDate') && d.endDate >= d.startDate
+             && calendarTime(d, 'startTime') && calendarTime(d, 'endTime')
+             && (!('weekly' in d) || d.weekly is bool)
+             && (!('repeatUntil' in d) || d.repeatUntil == null || calendarDate(d, 'repeatUntil'))
+             && (!('skipDates' in d) || (d.skipDates is list && d.skipDates.size() <= 200))
+             && optStr(d, 'location', 200) && optStr(d, 'notes', 2000)
+             && d.get('people', []) is list && d.get('people', []).size() <= 200
+             && (!('outsideGuests' in d) || d.outsideGuests == null
+                 || (d.outsideGuests is int && d.outsideGuests >= 0 && d.outsideGuests <= 100000))
+             && d.createdBy is string;
+    }
+    // The checks below take `manager` (curator, vice curator or impact
+    // officer) and `member` (any role) worked out once per request: each is
+    // a lookup of the caller's role, and Firestore caps how much one request
+    // may evaluate.
+    // May the caller write an event with these values?
+    function calendarMayWrite(d, manager, member) {
+      let init = d.get('initiativeId', '');
+      return manager
+             || (d.kind in ['hub', 'external'] && member)
+             || (d.kind == 'initiative' && calendarOnTeam(init))
+             || (d.kind == 'deadline' && init != '' && isLeadOf(init));
+    }
+    // May the caller edit or delete this stored event?
+    function calendarMayEdit(d, manager, member) {
+      let init = d.get('initiativeId', '');
+      return manager || (member && d.createdBy == request.auth.uid)
+             || (init != '' && isLeadOf(init));
+    }
+    // Members invite at most 15 other people; leads and managers have no cap.
+    function calendarPeopleOk(d, manager) {
+      let init = d.get('initiativeId', '');
+      return manager || d.get('people', []).size() <= 16 || (init != '' && isLeadOf(init));
+    }
+    function calendarCreateOk(d) {
+      let manager = isCuratorOrImpact();
+      let member = isAnyMember();
+      return member && calendarEventOk(d)
+             && d.createdBy == request.auth.uid
+             && !('replies' in d) && !('google' in d) && !('deleted' in d)
+             && (manager || d.get('allMembers', false) != true)
+             && calendarMayWrite(d, manager, member) && calendarPeopleOk(d, manager);
+    }
+    // An edit: everything a new event must pass, and the server's fields untouched.
+    function calendarEditOk(before, after, manager, member) {
+      return calendarEventOk(after) && !('deleted' in after)
+             && after.createdBy == before.createdBy
+             && after.get('replies', null) == before.get('replies', null)
+             && after.get('google', null) == before.get('google', null)
+             && (manager || after.get('allMembers', false) == before.get('allMembers', false))
+             && calendarMayWrite(after, manager, member) && calendarPeopleOk(after, manager);
+    }
+    // Marking it deleted, and changing nothing else.
+    function calendarRemoving(before, after) {
+      return after.diff(before).affectedKeys().hasOnly(['deleted', 'updatedAt'])
+             && after.get('deleted', false) == true;
+    }
+    function calendarUpdateOk(before, after) {
+      let manager = isCuratorOrImpact();
+      let member = isAnyMember();
+      return before.get('deleted', false) != true && calendarMayEdit(before, manager, member)
+             && (calendarRemoving(before, after) || calendarEditOk(before, after, manager, member));
+    }
+    match /calendar_events/{eventId} {
+      allow read: if isAnyMember();
+      allow create: if calendarCreateOk(request.resource.data);
+      allow update: if calendarUpdateOk(resource.data, request.resource.data);
+      // Only the server removes events (see above).
+      allow delete: if false;
+    }
+    // Whether the hub's Google Calendar is linked, for the screens. Written
+    // only by the server. The link's key itself is in server_secrets, which
+    // no rule opens to anyone.
+    match /calendar_settings/{docId} {
+      allow read: if isAnyMember();
+      allow write: if false;
+    }
+    // When each member last looked at the calendar, so events added since
+    // show as new on any of their devices. Only theirs, and only the time.
+    match /calendar_seen/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isAnyMember()
+                            && request.resource.data.keys().hasOnly(['at'])
+                            && request.resource.data.at == request.time;
+      allow delete: if false;
     }
   }
 }

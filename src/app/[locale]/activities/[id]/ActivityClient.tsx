@@ -15,6 +15,8 @@ import ActivityForm from './ActivityForm';
 import styles from './Activity.module.css';
 import { safeExternalUrl } from '@/lib/sanitize';
 import ErrorPanel from '@/components/ErrorPanel';
+import { isEmbedUrl } from '@/lib/embedPolicy';
+import ActivityEmbed from './ActivityEmbed';
 
 interface Highlight { name: string; tag: string; }
 
@@ -37,6 +39,8 @@ export interface Activity {
   customForm?: CustomForm;
   feedbackForm?: CustomForm;
   slug?: string;
+  /** An uploaded interactive page (/api/embed/<id>), shown sandboxed. */
+  embedUrl?: string;
 }
 
 /** `initial`: the activity loaded on the server (page.tsx), or null when
@@ -152,6 +156,7 @@ export default function ActivityClient({ initial }: { initial?: Activity | null 
   };
   const accent = safeColor(activity.color);
   const gallery = Array.isArray(activity.images) ? activity.images.filter(Boolean) : [];
+  const embedUrl = isEmbedUrl(activity.embedUrl) ? activity.embedUrl : null;
 
   return (
     <main
@@ -236,6 +241,8 @@ export default function ActivityClient({ initial }: { initial?: Activity | null 
           </button>
         </div>
       </section>
+
+      {embedUrl && <ActivityEmbed src={embedUrl} title={activity.title} />}
 
       {hasHighlights && (
         <section className={styles.section}>

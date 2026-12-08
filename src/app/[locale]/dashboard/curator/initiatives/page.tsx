@@ -535,7 +535,7 @@ export default function ManageInitiatives() {
       {/* ── Header ── */}
       <div className={styles.pageHeader}>
         <div>
-          <h2 className={styles.pageTitle}>{t('manageInitiatives')}</h2>
+          <h1 className={styles.pageTitle}>{t('manageInitiatives')}</h1>
           <p className={styles.pageSubtitle}>{activeCount} {t('filterActive').toLowerCase()} · {archivedCount} {t('filterArchived').toLowerCase()}</p>
         </div>
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>

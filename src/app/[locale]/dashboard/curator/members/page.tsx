@@ -452,7 +452,7 @@ export default function MembersPage() {
     <div className={styles.page}>
       <div className={styles.header}>
         <div>
-          <h2 className={styles.title}>{t('roleAssignmentsTitle')}</h2>
+          <h1 className={styles.title}>{t('roleAssignmentsTitle')}</h1>
           <p className={styles.subtitle}>{t('roleAssignmentsSubtitle')}</p>
         </div>
       </div>

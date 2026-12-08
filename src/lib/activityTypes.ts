@@ -2,6 +2,7 @@
  *  approval-gated My Hub Activities, plus the code that applies an approved
  *  activity_change_requests payload: one place for the Hub Activity shape, so
  *  a proposal and a curator's own edit always agree on what an activity is. */
+import { isEmbedUrl } from '@/lib/embedPolicy';
 
 export interface Highlight { name: string; tag: string; }
 
@@ -61,6 +62,9 @@ export interface ActivityFormData {
   images: string[];
   /** Accent colour (#rrggbb) used for the activity's badge, button and hero. */
   color: string;
+  /** An uploaded interactive page (/api/embed/<id>, src/lib/embeds.ts) shown
+   *  on the activity's page in a sandboxed frame; '' for none. */
+  embedUrl: string;
 }
 
 /** A Hub Activity as stored: an initiatives doc tagged type 'hub_activity'.
@@ -104,7 +108,7 @@ export interface ActivityChangeRequest {
 const ACTIVITY_PAYLOAD_KEYS = [
   'title', 'eyebrow', 'subtitle', 'description', 'date', 'location',
   'ctaText', 'ctaUrl', 'highlights', 'active', 'archived', 'kind', 'customForm', 'feedbackForm',
-  'imageUrl', 'images', 'color',
+  'imageUrl', 'images', 'color', 'embedUrl',
 ] as const;
 
 /** Picks only the known activity fields present in a change request's
@@ -147,7 +151,7 @@ export const emptyActivityForm = (): ActivityFormData => ({
   date: '', location: '', ctaText: '', ctaUrl: '',
   highlights: [], active: true, kind: 'activity', customForm: emptyCustomForm(),
   feedbackForm: emptyFeedbackForm(),
-  imageUrl: '', images: [], color: '',
+  imageUrl: '', images: [], color: '', embedUrl: '',
 });
 
 /** Builds an edit form from a stored activity, filling any field an older
@@ -171,6 +175,7 @@ export function activityToForm(a: Partial<ActivityFormData>): ActivityFormData {
     imageUrl: a.imageUrl ?? base.imageUrl,
     images: Array.isArray(a.images) ? a.images : base.images,
     color: safeColor(a.color) ?? '',
+    embedUrl: isEmbedUrl(a.embedUrl) ? a.embedUrl : '',
   };
 }
 

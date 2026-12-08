@@ -133,7 +133,9 @@ what a person does, from start to finish. Test runs use Firebase's emulators
 (`src/lib/emulators.ts`), which can never switch on in a production build.
 Tests have no reCAPTCHA key: to reach what comes after the check (the
 sign-in limits, say), send `TEST_PASS_TOKEN` from `lib/serverRecaptcha.ts`,
-which passes only while the emulators are on.
+which passes only while the emulators are on. Google (the calendar's
+sign-in, invites and replies) is a stand-in, `fakeGoogle.ts`, so no invite
+is ever emailed; a test reads and steers it through its `/__` addresses.
 
 ### Add an environment variable
 Read it on the server (only `NEXT_PUBLIC_*` reaches the browser), document it

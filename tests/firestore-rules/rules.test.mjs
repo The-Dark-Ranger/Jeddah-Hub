@@ -59,6 +59,8 @@ async function seed() {
       changeType: 'create', activityId: null, initiativeId: '', activityTitle: 'Yes', payload: { title: 'Yes' },
       proposedBy: 'author', proposedByName: 'Ann Author', status: 'approved', requestedAt: 'x',
     });
+    await setDoc(doc(db, 'embeds', 'EmBdEfGhIjKlMnOpQrSt'), { html: '<!doctype html><p>Hi</p>', uploadedBy: 'mate', createdAt: 'x' });
+    await setDoc(doc(db, 'embed_files', 'FiLeEfGhIjKlMnOpQrSt'), { data: 'x', type: 'image/webp', size: 1, uploadedBy: 'mate', createdAt: 'x' });
     await setDoc(doc(db, 'media', 'AbCdEfGhIjKlMnOpQrSt'), { data: 'data:image/jpeg;base64,/9j/', contentType: 'image/jpeg', uploadedBy: 'mate', createdAt: 'x' });
     await setDoc(doc(db, 'role_change_requests', 'pending1'), {
       initiativeId: 'init1', targetUserId: 'mate', fromRole: 'Member', toRole: 'Co-Lead',
@@ -270,6 +272,47 @@ describe('Hub Activity proposals: photos and form sizes', () => {
     await assertFails(send(fullForm({ imageUrl: 'x'.repeat(5000) })));
     await assertFails(send(fullForm({ images: ['/api/media/ok', 'vbscript:x'] })));
     await assertFails(send(fullForm({ images: many(41, i => `/api/media/p${i}`) })));
+  });
+  it('an interactive page only as an address of the site’s own sandboxed route', async () => {
+    await assertSucceeds(send(fullForm({ embedUrl: '/api/embed/EmBdEfGhIjKlMnOpQrSt' })));
+    await assertSucceeds(change({ embedUrl: '' }));
+    await assertFails(send(fullForm({ embedUrl: 'https://evil.example/page.html' })));
+    await assertFails(send(fullForm({ embedUrl: '/api/embed/../media/x' })));
+    await assertFails(send(fullForm({ embedUrl: 'data:text/html,<script>alert(1)</script>' })));
+  });
+});
+
+describe('interactive pages (embeds)', () => {
+  it('can be read one at a time, never listed', async () => {
+    await assertSucceeds(getDoc(doc(anon(), 'embeds', 'EmBdEfGhIjKlMnOpQrSt')));
+    await assertFails(getDocs(collection(anon(), 'embeds')));
+    await assertFails(getDocs(collection(as('cur'), 'embeds')));
+  });
+  it('are never written directly (uploads go through POST /api/embed)', async () => {
+    const page = { html: '<p>x</p>', createdAt: 'x' };
+    await assertFails(addDoc(collection(as('mate'), 'embeds'), { ...page, uploadedBy: 'mate' }));
+    await assertFails(addDoc(collection(as('cur'), 'embeds'), { ...page, uploadedBy: 'cur' }));
+    await assertFails(updateDoc(doc(as('mate'), 'embeds', 'EmBdEfGhIjKlMnOpQrSt'), { html: '<p>changed</p>' }));
+  });
+  it('can be deleted by the uploader only (or a curator)', async () => {
+    await assertFails(deleteDoc(doc(as('lead'), 'embeds', 'EmBdEfGhIjKlMnOpQrSt')));
+    await assertSucceeds(deleteDoc(doc(as('mate'), 'embeds', 'EmBdEfGhIjKlMnOpQrSt')));
+  });
+  it('a site’s files: read one at a time, never listed or written, deleted by the uploader', async () => {
+    await assertSucceeds(getDoc(doc(anon(), 'embed_files', 'FiLeEfGhIjKlMnOpQrSt')));
+    await assertFails(getDocs(collection(anon(), 'embed_files')));
+    await assertFails(getDocs(collection(as('cur'), 'embed_files')));
+    const file = { data: 'x', type: 'text/html', size: 1, createdAt: 'x' };
+    await assertFails(addDoc(collection(as('mate'), 'embed_files'), { ...file, uploadedBy: 'mate' }));
+    await assertFails(addDoc(collection(as('cur'), 'embed_files'), { ...file, uploadedBy: 'cur' }));
+    await assertFails(updateDoc(doc(as('mate'), 'embed_files', 'FiLeEfGhIjKlMnOpQrSt'), { type: 'text/html' }));
+    await assertFails(deleteDoc(doc(as('lead'), 'embed_files', 'FiLeEfGhIjKlMnOpQrSt')));
+    await assertSucceeds(deleteDoc(doc(as('mate'), 'embed_files', 'FiLeEfGhIjKlMnOpQrSt')));
+  });
+  it('a curator’s activity may only point at the sandboxed route', async () => {
+    await assertSucceeds(updateDoc(doc(as('cur'), 'initiatives', 'mine'), { embedUrl: '/api/embed/EmBdEfGhIjKlMnOpQrSt' }));
+    await assertFails(updateDoc(doc(as('cur'), 'initiatives', 'mine'), { embedUrl: 'https://evil.example/' }));
+    await assertFails(setDoc(doc(as('cur'), 'initiatives', 'new2'), { type: 'hub_activity', title: 'N', embedUrl: 'javascript:alert(1)' }));
   });
 });
 
@@ -644,5 +687,145 @@ describe('sessions: confirmed email, 14-day limit, signed out everywhere', () =>
     await assertFails(getDoc(doc(as('mate'), 'session_revocations', 'mate')));
     await assertFails(setDoc(doc(as('mate'), 'session_revocations', 'mate'), { at: 0 }));
     await assertFails(setDoc(doc(as('cur'), 'session_revocations', 'mate'), { at: 0 }));
+  });
+});
+
+describe('calendar events', () => {
+  // init1's team (see seed): lead and colead are leads, mate is a Member;
+  // author is a shaper on no team.
+  const ev = (createdBy, extra = {}) => ({
+    title: 'Weekly sync', kind: 'hub', startDate: '2026-12-01', endDate: '2026-12-01', startTime: '19:00',
+    weekly: false, skipDates: [], people: [], createdBy, ...extra,
+  });
+  const people = n => many(n, i => ({ userId: `p${i}`, role: 'guest' }));
+  const put = (db, id, d) => setDoc(doc(db, 'calendar_events', id), d);
+  const stored = (id, d) => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'calendar_events', id), d));
+
+  it('every member can read events; visitors and people without a role cannot', async () => {
+    await stored('e1', ev('author'));
+    await assertSucceeds(getDoc(doc(as('mate'), 'calendar_events', 'e1')));
+    await assertSucceeds(getDoc(doc(as('cur'), 'calendar_events', 'e1')));
+    await assertFails(getDoc(doc(anon(), 'calendar_events', 'e1')));
+    await assertFails(getDoc(doc(as('norole'), 'calendar_events', 'e1')));
+  });
+
+  it('any member adds hub and external events, in their own name only', async () => {
+    await assertSucceeds(put(as('author'), 'a', ev('author')));
+    await assertSucceeds(put(as('author'), 'b', ev('author', { kind: 'external', startDate: '2026-12-02', endDate: '2026-12-04', startTime: null })));
+    await assertFails(put(as('author'), 'c', ev('mate')));
+    await assertFails(put(as('norole'), 'd', ev('norole')));
+  });
+
+  it('initiative events: only people on that initiative (or managers)', async () => {
+    const initEv = by => ev(by, { kind: 'initiative', initiativeId: 'init1' });
+    await assertSucceeds(put(as('mate'), 'a', initEv('mate')));
+    await assertSucceeds(put(as('lead'), 'b', initEv('lead')));
+    await assertSucceeds(put(as('impact'), 'c', initEv('impact')));
+    await assertFails(put(as('author'), 'd', initEv('author')));
+    await assertFails(put(as('mate'), 'e', ev('mate', { kind: 'initiative' })));
+  });
+
+  it('deadlines: leads of that initiative and managers, not members', async () => {
+    const due = by => ev(by, { kind: 'deadline', initiativeId: 'init1', startTime: null });
+    await assertSucceeds(put(as('lead'), 'a', due('lead')));
+    await assertSucceeds(put(as('cur'), 'b', ev('cur', { kind: 'deadline', startTime: null })));
+    await assertFails(put(as('mate'), 'c', due('mate')));
+    await assertFails(put(as('author'), 'd', ev('author', { kind: 'deadline', startTime: null })));
+  });
+
+  it('members invite at most 15 others; leads and managers have no cap', async () => {
+    await assertSucceeds(put(as('author'), 'a', ev('author', { people: people(16) })));
+    await assertFails(put(as('author'), 'b', ev('author', { people: people(17) })));
+    await assertSucceeds(put(as('lead'), 'c', ev('lead', { kind: 'initiative', initiativeId: 'init1', people: people(40) })));
+    await assertSucceeds(put(as('vice'), 'd', ev('vice', { people: people(40) })));
+  });
+
+  it('the browser never writes the invite replies or the Google link', async () => {
+    await assertFails(put(as('author'), 'a', ev('author', { replies: { mate: 'yes' } })));
+    await assertFails(put(as('author'), 'b', ev('author', { google: { hash: 'x' } })));
+    await assertFails(put(as('author'), 'c', ev('author', { deleted: true })));
+    await stored('e1', ev('author', { replies: { mate: 'yes' }, google: { hash: 'abc' } }));
+    await assertFails(updateDoc(doc(as('author'), 'calendar_events', 'e1'), { replies: { mate: 'no' } }));
+    await assertFails(updateDoc(doc(as('author'), 'calendar_events', 'e1'), { google: { hash: 'def' } }));
+    await assertSucceeds(updateDoc(doc(as('author'), 'calendar_events', 'e1'), { title: 'Renamed' }));
+  });
+
+  it('who can edit and delete', async () => {
+    await stored('own', ev('author'));
+    await stored('team', ev('mate', { kind: 'initiative', initiativeId: 'init1' }));
+    const rename = (db, id) => updateDoc(doc(db, 'calendar_events', id), { title: 'New title' });
+    await assertSucceeds(rename(as('author'), 'own'));
+    await assertFails(rename(as('mate'), 'own'));
+    await assertSucceeds(rename(as('lead'), 'team'));
+    await assertSucceeds(rename(as('cur'), 'own'));
+    await assertFails(rename(as('author'), 'team'));
+    await assertFails(updateDoc(doc(as('author'), 'calendar_events', 'own'), { createdBy: 'mate' }));
+  });
+
+  it('deleting: editors mark it deleted, only the server removes it', async () => {
+    await stored('own', ev('author'));
+    await stored('team', ev('mate', { kind: 'initiative', initiativeId: 'init1' }));
+    const mark = (db, id, extra = {}) => updateDoc(doc(db, 'calendar_events', id), { deleted: true, updatedAt: serverTimestamp(), ...extra });
+    await assertFails(mark(as('mate'), 'own'));
+    await assertFails(mark(as('author'), 'own', { title: 'Sneaky' }));
+    await assertSucceeds(mark(as('colead'), 'team'));
+    await assertSucceeds(mark(as('author'), 'own'));
+    // Once marked, it can't be edited or brought back from the browser.
+    await assertFails(updateDoc(doc(as('author'), 'calendar_events', 'own'), { title: 'Back' }));
+    await assertFails(updateDoc(doc(as('author'), 'calendar_events', 'own'), { deleted: false }));
+    await assertFails(deleteDoc(doc(as('author'), 'calendar_events', 'own')));
+    await assertFails(deleteDoc(doc(as('cur'), 'calendar_events', 'team')));
+  });
+
+  it('calendar settings: members read, nobody writes; the Google key is closed to everyone', async () => {
+    await env.withSecurityRulesDisabled(async c => {
+      await setDoc(doc(c.firestore(), 'calendar_settings', 'google'), { connected: true });
+      await setDoc(doc(c.firestore(), 'server_secrets', 'google_calendar'), { refreshToken: 'x' });
+    });
+    await assertSucceeds(getDoc(doc(as('mate'), 'calendar_settings', 'google')));
+    await assertFails(getDoc(doc(anon(), 'calendar_settings', 'google')));
+    await assertFails(setDoc(doc(as('cur'), 'calendar_settings', 'google'), { connected: false }));
+    await assertFails(getDoc(doc(as('cur'), 'server_secrets', 'google_calendar')));
+    await assertFails(setDoc(doc(as('cur'), 'server_secrets', 'google_calendar'), { refreshToken: 'y' }));
+  });
+
+  it('an author cannot move their event to an initiative they are not on', async () => {
+    await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'initiatives', 'other'), { title: 'Other', leads: ['cur'], members: [] }));
+    await stored('mine', ev('mate', { kind: 'initiative', initiativeId: 'init1' }));
+    await assertFails(updateDoc(doc(as('mate'), 'calendar_events', 'mine'), { initiativeId: 'other' }));
+  });
+
+  it('checks the shape of what is saved', async () => {
+    await assertFails(put(as('author'), 'a', ev('author', { startDate: '1 Dec' })));
+    await assertFails(put(as('author'), 'b', ev('author', { endDate: '2026-11-30' })));
+    await assertFails(put(as('author'), 'c', ev('author', { startTime: '7pm' })));
+    await assertFails(put(as('author'), 'd', ev('author', { title: 'x'.repeat(141) })));
+    await assertFails(put(as('author'), 'e', ev('author', { kind: 'party' })));
+    await assertFails(put(as('author'), 'f', ev('author', { secret: true })));
+    await assertFails(put(as('author'), 'g', ev('author', { initiativeId: 'init1' })));
+    await assertFails(put(as('cur'), 'h', ev('cur', { allMembers: 'yes' })));
+  });
+
+  it('only managers invite every member at once; others’ edits leave it as it was', async () => {
+    await assertSucceeds(put(as('cur'), 'a', ev('cur', { allMembers: true })));
+    await assertSucceeds(put(as('impact'), 'b', ev('impact', { allMembers: true })));
+    await assertFails(put(as('author'), 'c', ev('author', { allMembers: true })));
+    await assertSucceeds(put(as('author'), 'd', ev('author', { allMembers: false })));
+    // A lead editing a manager's "everyone" event of their initiative keeps it; switching it on or off is for managers.
+    await stored('all', ev('cur', { kind: 'initiative', initiativeId: 'init1', allMembers: true }));
+    await assertSucceeds(updateDoc(doc(as('lead'), 'calendar_events', 'all'), { title: 'Renamed' }));
+    await assertFails(updateDoc(doc(as('lead'), 'calendar_events', 'all'), { allMembers: false }));
+    await assertFails(updateDoc(doc(as('author'), 'calendar_events', 'd'), { allMembers: true }));
+    await assertSucceeds(updateDoc(doc(as('cur'), 'calendar_events', 'all'), { allMembers: false }));
+  });
+
+  it('calendar_seen: each member keeps only their own “last looked” time', async () => {
+    await assertSucceeds(setDoc(doc(as('mate'), 'calendar_seen', 'mate'), { at: serverTimestamp() }));
+    await assertSucceeds(getDoc(doc(as('mate'), 'calendar_seen', 'mate')));
+    await assertFails(getDoc(doc(as('cur'), 'calendar_seen', 'mate')));
+    await assertFails(setDoc(doc(as('cur'), 'calendar_seen', 'mate'), { at: serverTimestamp() }));
+    await assertFails(setDoc(doc(as('mate'), 'calendar_seen', 'mate'), { at: new Date('2020-01-01') }));
+    await assertFails(setDoc(doc(as('mate'), 'calendar_seen', 'mate'), { at: serverTimestamp(), extra: 1 }));
+    await assertFails(setDoc(doc(as('norole'), 'calendar_seen', 'norole'), { at: serverTimestamp() }));
   });
 });

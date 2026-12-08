@@ -237,7 +237,7 @@ export default function MyProfile() {
     <div className={styles.page}>
 
       {/* Identity header */}
-      <RoleHero role={role} photoURL={form.photoURL} name={shownName} eyebrow={t('myProfile')} title={shownName}>
+      <RoleHero as="h1" role={role} photoURL={form.photoURL} name={shownName} eyebrow={t('myProfile')} title={shownName}>
         {form.displayNameAr && <HeroLine><span dir="rtl">{form.displayNameAr}</span></HeroLine>}
         <HeroLine>
           {roleLabel && <HeroBadge>{roleLabel}</HeroBadge>}

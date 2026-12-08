@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from 'next-intl/plugin';
 import { withBotId } from 'botid/next/config';
+import { EMBED_CSP } from './src/lib/embedPolicy';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
@@ -40,7 +41,9 @@ const CSP = [
   "img-src 'self' data: https:",
   // No Realtime Database here, so no firebaseio.com.
   `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.google.com https://www.gstatic.com${emulatorHosts}`,
-  "frame-src https://www.google.com",
+  // 'self': a Hub Activity's uploaded page, framed from /api/embed/<id>,
+  // which is itself sandboxed (src/lib/embedPolicy.ts).
+  "frame-src 'self' https://www.google.com",
   "object-src 'none'",
   "base-uri 'self'",
   // Forms on this site only ever post to itself (fetch calls aren't affected).
@@ -60,6 +63,11 @@ const PERMISSIONS_POLICY = [
 const nextConfig: NextConfig = {
   // Don't advertise the framework/version in an X-Powered-By header.
   poweredByHeader: false,
+  // The Excel exports run in the browser (exceljs' own prebuilt copy). The
+  // server only renders those pages, so it loads exceljs as a plain package
+  // instead of bundling its Node source, whose zip reader mentions optional
+  // packages (an S3 client) that aren't installed.
+  serverExternalPackages: ['exceljs'],
   async headers() {
     return [
       {
@@ -79,8 +87,9 @@ const nextConfig: NextConfig = {
       {
         // API responses carry per-request data and should never be cached
         // by a shared cache, except /api/media and /api/img, which serve
-        // immutable photos with their own long-lived Cache-Control.
-        source: '/api/:path((?!media/|img/).*)',
+        // immutable photos with their own long-lived Cache-Control, and
+        // /api/embed/<id>[/<file>], an activity's immutable uploaded page or site.
+        source: '/api/:path((?!media/|img/|embed/[A-Za-z0-9]{20}(?:$|/)).*)',
         headers: [
           { key: 'Cache-Control', value: 'no-store' },
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
@@ -91,6 +100,26 @@ const nextConfig: NextConfig = {
         // out of search-based reconnaissance), not just out of robots.txt.
         source: '/:locale(en|ar)/:area(dashboard|login|unsubscribe|newsletter)/:path*',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
+      {
+        // An activity's uploaded page: sandboxed, and framed only by this
+        // site (the last matching entry wins, so these replace the strict
+        // framing headers above for this path only).
+        source: '/api/embed/:id([A-Za-z0-9]{20})',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Content-Security-Policy', value: EMBED_CSP },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
+      {
+        // The other pages and files of an uploaded site, the same way.
+        source: '/api/embed/:id([A-Za-z0-9]{20})/:file*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Content-Security-Policy', value: EMBED_CSP },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
       },
     ];
   },

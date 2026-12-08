@@ -1,0 +1,49 @@
+.fieldset {
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1rem 1rem 1.1rem;
+  margin: 0;
+  min-width: 0;
+  display: flex; flex-direction: column; gap: 0.7rem;
+}
+.legend {
+  padding: 0 0.4rem;
+  font-size: max(12px, 0.78rem); font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--text-muted);
+}
+.hint { margin: 0; font-size: 0.82rem; line-height: 1.5; color: var(--text-muted); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.fileBtn {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.5rem 1rem; border-radius: 7px; cursor: pointer;
+  border: 1px dashed var(--border-color); background: transparent;
+  color: var(--text-main); font-size: 0.875rem; font-weight: 600;
+}
+.fileBtn:focus-within { outline: 2px solid var(--primary-blue); outline-offset: 2px; }
+.fileInput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.attached {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  font-size: 0.85rem; font-weight: 600; color: var(--text-main);
+}
+.attached::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; }
+.link { font-size: 0.85rem; font-weight: 600; color: var(--primary-blue); }
+.removeBtn {
+  padding: 0.35rem 0.75rem; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--border-color); background: transparent;
+  color: var(--text-main); font-size: 0.8rem;
+}
+.error { margin: 0; font-size: 0.82rem; font-weight: 600; color: #dc2626; }
+.status { margin: 0; font-size: 0.82rem; color: var(--text-muted); }
+.previewFrame {
+  display: block; width: 100%; height: 340px; border: 1px solid var(--border-color);
+  border-radius: 10px; background: var(--card-bg);
+}
+.dragging { border-style: dashed; border-color: var(--primary-blue); background: color-mix(in srgb, var(--primary-blue) 6%, transparent); }
+.entry { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--text-muted); }
+.entry select {
+  padding: 0.3rem 0.5rem; border-radius: 7px; border: 1px solid var(--border-color);
+  background: var(--card-bg); color: var(--text-main); font-size: 0.82rem; max-width: 14rem;
+}
+.progress { display: block; width: min(100%, 18rem); height: 6px; margin-top: 0.35rem; accent-color: var(--primary-blue); }
+.removeBtn:disabled, .fileBtn:has(input:disabled) { opacity: 0.6; cursor: wait; }

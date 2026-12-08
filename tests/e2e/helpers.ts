@@ -22,6 +22,14 @@ export const PHOTO_ID = 'AbCdEfGhIjKlMnOpQrSt';
 /** The smallest valid JPEG: enough for the photo route and an <img> to accept it. */
 export const PHOTO_URI = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 export const PHOTO_PATH = `/api/media/${PHOTO_ID}`;
+/** An activity with an uploaded interactive page (tests/e2e/fixtures/embed.html,
+ *  or the file EMBED_FILE names, to try a real one locally). */
+export const EMBED_ID = 'EmBdTestPage00000001';
+export const EMBED_ACTIVITY_SLUG = 'interactive-demo';
+/** A whole uploaded site (tests/e2e/fixtures/site: two pages, a script, a
+ *  style sheet, pictures and a data file), served from /api/embed/<id>/…. */
+export const EMBED_SITE_ID = 'EmBdTestSite00000001';
+export const SITE_FIXTURE = 'tests/e2e/fixtures/site';
 
 export const PUBLISHED_POST = {
   title: 'Trees along the corniche',

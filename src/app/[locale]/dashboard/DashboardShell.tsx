@@ -122,6 +122,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     { href: '/dashboard', label: 'overview', icon: 'home' },
     { href: '/dashboard/shaper/profile', label: 'myProfile', icon: 'profile' },
     { href: '/dashboard/shaper/my-projects', label: 'profileActiveProjects', icon: 'folder' },
+    { href: '/dashboard/shaper/calendar', label: 'calendar', icon: 'calendar' },
     ...(!isCurator && leadsATeam ? [{ href: '/dashboard/curator/roster', label: 'roster', icon: 'people' } as NavItem] : []),
   ];
   const charter: NavItem = { href: '/dashboard/shaper/charter', label: 'communityCharter', icon: 'book' };

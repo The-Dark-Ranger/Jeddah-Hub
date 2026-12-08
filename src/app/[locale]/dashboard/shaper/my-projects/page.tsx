@@ -322,7 +322,7 @@ export default function MyProjects() {
   return (
     <div className={styles.page}>
       <div className={styles.pageHeader}>
-        <h2 className={styles.pageTitle}>{t('profileActiveProjects')}</h2>
+        <h1 className={styles.pageTitle}>{t('profileActiveProjects')}</h1>
         <p className={styles.pageSubtitle}>{t('myProjectsSubtitle')}</p>
         {projects.length > 0 && (
           <div className={styles.summary}>

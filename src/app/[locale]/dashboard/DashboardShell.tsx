@@ -1,9 +1,10 @@
 'use client';
 
 /* Dashboard shell: sign-in guard, the role-based sidebar, the one-time
- * password redirect and the charter banner. Rendered by ./layout.tsx,
+ * password redirect and the charter banner. On phones and tablets the
+ * sidebar is hidden and its pages are in the navbar's menu instead. Rendered by ./layout.tsx,
  * which hands it the dashboard's own messages. */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
@@ -21,9 +22,55 @@ import styles from './DashboardLayout.module.css';
 import { roleStyle } from '@/lib/roleColors';
 import { RoleLabel } from '@/lib/roleLabel';
 import DashIcon, { type DashIconName } from '@/components/dashboard/DashIcon';
+import { isDashboardPage, publishDashboardMenu } from '@/lib/dashboardMenu';
 
 /** A menu entry: where it goes, its label (Dashboard messages) and icon. */
 interface NavItem { href: string; label: string; icon: DashIconName }
+
+/** Each role's menu, in order. Every list starts with the Overview (what is
+ * waiting for them) and their own pages, and ends with the Community
+ * Charter, which every member should be able to find; Sign Out follows as
+ * the last item. Initiative leads who aren't curators also get the Roster. */
+function menuFor(role: string, leadsATeam: boolean): { title: string; items: NavItem[] } {
+  const isCurator = role === 'curator' || role === 'vice_curator';
+  const isImpact  = role === 'impact_officer';
+  const isShaper  = role === 'shaper' || role === 'alumni';
+  const ownPages: NavItem[] = [
+    { href: '/dashboard', label: 'overview', icon: 'home' },
+    { href: '/dashboard/shaper/profile', label: 'myProfile', icon: 'profile' },
+    { href: '/dashboard/shaper/my-projects', label: 'profileActiveProjects', icon: 'folder' },
+    { href: '/dashboard/shaper/calendar', label: 'calendar', icon: 'calendar' },
+    ...(!isCurator && leadsATeam ? [{ href: '/dashboard/curator/roster', label: 'roster', icon: 'people' } as NavItem] : []),
+  ];
+  const charter: NavItem = { href: '/dashboard/shaper/charter', label: 'communityCharter', icon: 'book' };
+  if (isCurator) return { title: 'management', items: [
+    ...ownPages,
+    { href: '/dashboard/curator/members', label: 'roleAssignments', icon: 'person' },
+    { href: '/dashboard/curator/initiatives', label: 'initiatives', icon: 'folder' },
+    { href: '/dashboard/curator/roster', label: 'roster', icon: 'people' },
+    { href: '/dashboard/curator/blogs', label: 'blogs', icon: 'pen' },
+    { href: '/dashboard/curator/messages', label: 'messages', icon: 'mail' },
+    { href: '/dashboard/curator/activities', label: 'activitiesTitle', icon: 'calendar' },
+    { href: '/dashboard/curator/exports', label: 'exportEmails', icon: 'download' },
+    charter,
+  ] };
+  if (isImpact) return { title: 'impact', items: [
+    ...ownPages,
+    { href: '/dashboard/curator/initiatives', label: 'initiatives', icon: 'folder' },
+    { href: '/dashboard/impact/blogs', label: 'blogs', icon: 'pen' },
+    { href: '/dashboard/curator/activities', label: 'activitiesTitle', icon: 'calendar' },
+    charter,
+  ] };
+  if (isShaper) return { title: 'myHub', items: [
+    ...ownPages,
+    { href: '/dashboard/shaper/activities', label: 'myActivitiesTitle', icon: 'calendar' },
+    { href: '/dashboard/shaper/initiatives', label: 'joinInitiatives', icon: 'folder' },
+    { href: '/dashboard/shaper/blogs', label: 'writeBlog', icon: 'pen' },
+    charter,
+  ] };
+  // No role yet: their own pages and a blog post.
+  return { title: 'myHub', items: [...ownPages, { href: '/dashboard/shaper/blogs', label: 'writeBlog', icon: 'pen' }, charter] };
+}
 
 export default function DashboardShell({ children }: { children: React.ReactNode }) {
   const { user, loading, logout } = useAuth();
@@ -75,21 +122,26 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     return () => { live = false; };
   }, [uid, curatorRole]);
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     leavingRef.current = true;
     await logout();
     router.replace('/');
-  };
+  }, [logout, router]);
 
-  // On phones the nav is a horizontal strip of pills; bring the current page's
-  // pill into view so it never sits hidden off the edge after navigating.
-  const navRef = useRef<HTMLElement>(null);
+  // The navbar's menu drawer shows these same pages on phones and tablets
+  // (the sidebar is hidden there), so hand them over while we're mounted.
+  const menuRole = normalizeRole(user?.role);
+  const signedIn = !!user;
   useEffect(() => {
-    const nav = navRef.current;
-    if (!nav || nav.scrollWidth <= nav.clientWidth) return;
-    nav.querySelector<HTMLElement>('[aria-current="page"]')
-      ?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
-  }, [pathname, loading]);
+    if (!signedIn) return;
+    const menu = menuFor(menuRole, leadsATeam);
+    publishDashboardMenu({
+      title: t(menu.title),
+      items: menu.items.map(i => ({ ...i, label: t(i.label) })),
+      signOut: () => { void handleLogout(); },
+    });
+    return () => publishDashboardMenu(null);
+  }, [signedIn, menuRole, leadsATeam, t, handleLogout]);
 
   if (loading) {
     return (
@@ -107,57 +159,8 @@ export default function DashboardShell({ children }: { children: React.ReactNode
 
   if (!user) return null;
 
-  const role      = normalizeRole(user.role);
-  const isCurator = role === 'curator' || role === 'vice_curator';
-  const isImpact  = role === 'impact_officer';
-  const isShaper  = role === 'shaper' || role === 'alumni';
-
-  const active = (href: string) =>
-    href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(href);
-
-  // Each role's menu, in order. Every list starts with the Overview (what
-  // is waiting for them) and their own pages, and ends with the Community Charter, which every member should be
-  // able to find; Sign Out follows as the last item.
-  const ownPages: NavItem[] = [
-    { href: '/dashboard', label: 'overview', icon: 'home' },
-    { href: '/dashboard/shaper/profile', label: 'myProfile', icon: 'profile' },
-    { href: '/dashboard/shaper/my-projects', label: 'profileActiveProjects', icon: 'folder' },
-    { href: '/dashboard/shaper/calendar', label: 'calendar', icon: 'calendar' },
-    ...(!isCurator && leadsATeam ? [{ href: '/dashboard/curator/roster', label: 'roster', icon: 'people' } as NavItem] : []),
-  ];
-  const charter: NavItem = { href: '/dashboard/shaper/charter', label: 'communityCharter', icon: 'book' };
-  const nav: { title: string; items: NavItem[] } =
-    isCurator ? { title: 'management', items: [
-      ...ownPages,
-      { href: '/dashboard/curator/members', label: 'roleAssignments', icon: 'person' },
-      { href: '/dashboard/curator/initiatives', label: 'initiatives', icon: 'folder' },
-      { href: '/dashboard/curator/roster', label: 'roster', icon: 'people' },
-      { href: '/dashboard/curator/blogs', label: 'blogs', icon: 'pen' },
-      { href: '/dashboard/curator/messages', label: 'messages', icon: 'mail' },
-      { href: '/dashboard/curator/activities', label: 'activitiesTitle', icon: 'calendar' },
-      { href: '/dashboard/curator/exports', label: 'exportEmails', icon: 'download' },
-      charter,
-    ] }
-    : isImpact ? { title: 'impact', items: [
-      ...ownPages,
-      { href: '/dashboard/curator/initiatives', label: 'initiatives', icon: 'folder' },
-      { href: '/dashboard/impact/blogs', label: 'blogs', icon: 'pen' },
-      { href: '/dashboard/curator/activities', label: 'activitiesTitle', icon: 'calendar' },
-      charter,
-    ] }
-    : isShaper ? { title: 'myHub', items: [
-      ...ownPages,
-      { href: '/dashboard/shaper/activities', label: 'myActivitiesTitle', icon: 'calendar' },
-      { href: '/dashboard/shaper/initiatives', label: 'joinInitiatives', icon: 'folder' },
-      { href: '/dashboard/shaper/blogs', label: 'writeBlog', icon: 'pen' },
-      charter,
-    ] }
-    // No role yet: their own pages and a blog post.
-    : { title: 'myHub', items: [
-      ...ownPages,
-      { href: '/dashboard/shaper/blogs', label: 'writeBlog', icon: 'pen' },
-      charter,
-    ] };
+  const role = normalizeRole(user.role);
+  const nav  = menuFor(role, leadsATeam);
 
   return (
     <div className={styles.layout}>
@@ -174,7 +177,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
           </div>
         </div>
 
-        <nav className={styles.nav} ref={navRef} aria-label={t('dashboardNav')}>
+        <nav className={styles.nav} aria-label={t('dashboardNav')}>
           <div className={styles.navGroup}>
             <span className={styles.navGroupTitle}>{t(nav.title)}</span>
             <ul className={styles.navList}>
@@ -182,8 +185,8 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                 <li key={item.href + item.label}>
                   <Link
                     href={item.href}
-                    className={styles.navLink + (active(item.href) ? ' ' + styles.navLinkActive : '')}
-                    aria-current={active(item.href) ? 'page' : undefined}
+                    className={styles.navLink + (isDashboardPage(item.href, pathname) ? ' ' + styles.navLinkActive : '')}
+                    aria-current={isDashboardPage(item.href, pathname) ? 'page' : undefined}
                   >
                     <DashIcon name={item.icon} />
                     {t(item.label)}

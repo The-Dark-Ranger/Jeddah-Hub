@@ -190,6 +190,19 @@
 .mobileLinkActive .mobileLinkIcon { background: var(--primary-fill); color: #fff; }
 .mobileLinkActive .mobileChevron { color: var(--primary-blue); opacity: 1; }
 
+/* Inside the dashboard: Home, then the member's dashboard pages under their
+   group's name, a little tighter so a curator's longer list fits. */
+.mobileGroupTitle {
+  margin: .35rem 1.5rem .1rem; padding-top: .7rem;
+  border-top: 1px solid var(--border-color);
+  font-size: max(12px, .72rem); font-weight: 700; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--text-muted);
+}
+.mobileLinks:has(+ .mobileGroupTitle) { padding-bottom: .25rem; }
+.mobileDashLinks { padding-top: .35rem; gap: .1rem; }
+.mobileDashLinks .mobileLink { min-height: 50px; font-size: .97rem; }
+.mobileDashLinks .mobileLinkIcon { width: 34px; height: 34px; border-radius: 10px; }
+
 /* Auth section */
 .mobileFooter { display: flex; flex-direction: column; gap: .65rem; padding: 1rem 1.5rem 1.25rem; }
 .mobilePrimaryBtn {

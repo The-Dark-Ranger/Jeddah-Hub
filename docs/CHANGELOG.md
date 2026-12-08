@@ -5,6 +5,9 @@ which has the full description and how it was tested.
 
 ## December 2026
 
+### 9 December, later (not yet live)
+- Dashboard on phones and tablets: the strip of tabs under the bar is gone. Its pages are now in the bar's menu (☰), under the member's group name (Management, Impact, My Hub), with one **Home** link above them that goes back to the public site; there the menu shows the site's usual sections and the Dashboard button again. Sign Out sits at the bottom of the menu. On a desktop the sidebar is unchanged.
+
 ### 9 December (not yet live)
 - Hub Activities: the leads of the initiative an activity belongs to can now read its registration and after-event responses too, like the member who created it: **View Responses** on Dashboard > My Hub Activities, read and mark read only, that activity's only (firestore.rules, with tests).
 

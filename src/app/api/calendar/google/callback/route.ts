@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
     console.error('[calendar] linking failed', err);
     return 'failed' as const;
   });
-  // Events added while it wasn't linked get their invites now.
-  if (result === 'linked') await syncCalendar().catch(err => console.error('[calendar] first sync failed', err));
+  // Events added while it wasn't linked get their invites now, not at the next check.
+  if (result === 'linked') await syncCalendar(undefined, { force: true }).catch(err => console.error('[calendar] first sync failed', err));
   return back(result);
 }

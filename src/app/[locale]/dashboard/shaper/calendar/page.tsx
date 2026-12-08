@@ -57,6 +57,11 @@ export default function CalendarPage() {
   const clashKeys = useMemo(() => new Set(clashMap.keys()), [clashMap]);
   const periodClashes = uniqueClashes(clashes.filter(c => c.a.date <= period.to && c.a.endDate >= period.from));
 
+  // The open event as it is now, so its replies and invite status update while it's open.
+  // Gone (deleted, by anyone): nothing to show.
+  const liveEvent = open?.type === 'event' ? events.find(e => e.id === open.occ.event.id) : undefined;
+  const openOcc = open?.type === 'event' && liveEvent ? { ...open.occ, event: liveEvent } : null;
+
   const occs = all.filter(o => kinds.includes(o.event.kind) && (!mine || o.event.createdBy === access.uid || o.event.people.some(p => p.userId === access.uid)));
 
   // Keeps the kinds in their usual order however they're ticked.
@@ -186,9 +191,9 @@ export default function CalendarPage() {
 
       {access.canAdd && <button type="button" className={styles.fab} onClick={newEvent} aria-label={t('addEvent')}><Icon name="plus" size={26} /></button>}
 
-      {open?.type === 'event' && (
-        <EventDetails occ={open.occ} clashes={clashMap.get(open.occ.key) ?? []} onClose={() => setOpen(null)}
-          onEdit={() => setOpen({ type: 'form', editing: open.occ.event })} onToast={showToast} />
+      {openOcc && (
+        <EventDetails occ={openOcc} clashes={clashMap.get(openOcc.key) ?? []} onClose={() => setOpen(null)}
+          onEdit={() => setOpen({ type: 'form', editing: openOcc.event })} onToast={showToast} />
       )}
       {open?.type === 'form' && (
         <EventForm editing={open.editing} defaultDate={selected && selected >= today ? selected : today}

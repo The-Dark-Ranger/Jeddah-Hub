@@ -156,6 +156,7 @@ value comes from. Never commit real values.
 | `FIREBASE_SERVICE_ACCOUNT` | Accounts, forms, uploads | Server only. The service account's JSON key on one line. |
 | `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY` | Public forms, sign-in | Without the secret, the forms refuse every submission rather than skip the check. |
 | `RESEND_API_KEY` | Email | Without it, emails are skipped. |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Calendar invites | From the hub's Google Cloud project ([docs/GOOGLE_CALENDAR.md](docs/GOOGLE_CALENDAR.md)). Without them, events still save but no invites are sent. |
 | `NEWSLETTER_EMAIL`, `CONTACT_EMAIL`, `MEMBERS_EMAIL` | Optional | Sender addresses; default to `newsletter@`, `contact@` and `members@jeddahhub.org`. |
 | `CONTACT_INBOX` | Optional | Where contact messages and records go; defaults to the hub's inbox. |
 | `EMAIL_DAILY_LIMIT` | Optional | Most emails visitors can trigger per day; default 200. |

@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { CLIENT_ID, CLIENT_SECRET, FAKE_GOOGLE } from './tests/e2e/fakeGoogle';
 
 /* Browser tests of the site's main functions (npm run test:e2e). They run the
  * real pages and server routes against Firebase's emulators with made-up data
@@ -42,6 +43,13 @@ export default defineConfig({
       FIREBASE_SERVICE_ACCOUNT: '',
       RESEND_API_KEY: '',
       RECAPTCHA_SECRET_KEY: '',
+      // The calendar's Google link, pointed at a stand-in (tests/e2e/fakeGoogle.ts).
+      GOOGLE_OAUTH_CLIENT_ID: CLIENT_ID,
+      GOOGLE_OAUTH_CLIENT_SECRET: CLIENT_SECRET,
+      GOOGLE_CALENDAR_ACCOUNT: '',
+      GOOGLE_OAUTH_BASE: FAKE_GOOGLE,
+      GOOGLE_AUTH_PAGE: `${FAKE_GOOGLE}/o/oauth2/v2/auth`,
+      GOOGLE_API_BASE: FAKE_GOOGLE,
     },
   },
 });

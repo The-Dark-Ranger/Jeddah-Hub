@@ -4,9 +4,13 @@ import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { readFileSync } from 'node:fs';
+import { startFakeGoogle } from './fakeGoogle';
 import { EMBED_ACTIVITY_SLUG, EMBED_ID, PEOPLE, PHOTO_ID, PHOTO_PATH, PHOTO_URI, PUBLISHED_POST } from './helpers';
 
 export default async function seed() {
+  // Google, for the calendar tests (tests/e2e/fakeGoogle.ts); stopped after the run.
+  const google = await startFakeGoogle();
+
   // A safety catch: the Admin SDK would otherwise reach for a real project.
   process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8085';
   process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
@@ -69,7 +73,9 @@ export default async function seed() {
 
   // Compile the most used pages up front: the dev server builds each page on
   // its first visit, which could otherwise run into a test's time limit.
-  for (const path of ['/en', '/en/login', '/en/dashboard', '/en/dashboard/shaper/profile', '/en/dashboard/shaper/activities', '/en/dashboard/curator/activities', '/en/news', '/en/news/trees-along-the-corniche', `/api/embed/${EMBED_ID}`]) {
+  for (const path of ['/en', '/en/login', '/en/dashboard', '/en/dashboard/shaper/profile', '/en/dashboard/shaper/activities', '/en/dashboard/curator/activities', '/en/dashboard/shaper/calendar', '/en/news', '/en/news/trees-along-the-corniche', `/api/embed/${EMBED_ID}`]) {
     await fetch(`http://localhost:3100${path}`).catch(() => {});
   }
+
+  return () => new Promise<void>(resolve => google.close(() => resolve()));
 }

@@ -155,7 +155,7 @@ const addDay = (d: string, n = 1) => {
   x.setUTCDate(x.getUTCDate() + n);
   return x.toISOString().slice(0, 10);
 };
-/** "2026-11-26" + "23:30" + 60 minutes = "2026-11-27T00:30:00". */
+/** "2026-11-26" + "23:30" + 90 minutes = "2026-11-27T01:00:00". */
 function plusMinutes(date: string, time: string, minutes: number) {
   const x = new Date(`${date}T${time}:00Z`);
   x.setUTCMinutes(x.getUTCMinutes() + minutes);
@@ -173,7 +173,8 @@ export function googleEvent(id: string, d: EventData, emails: string[]) {
   const start = allDay ? { date: d.startDate } : { dateTime: `${d.startDate}T${d.startTime}:00`, timeZone: TZ };
   const end = allDay
     ? { date: addDay(d.endDate) } // Google's all-day end is the day after
-    : { dateTime: d.endTime ? `${d.startDate}T${d.endTime}:00` : plusMinutes(d.startDate, d.startTime!, 60), timeZone: TZ };
+    // No end time: 90 minutes, as the rest of the calendar assumes (clashes, "add to my calendar").
+    : { dateTime: d.endTime ? `${d.startDate}T${d.endTime}:00` : plusMinutes(d.startDate, d.startTime!, 90), timeZone: TZ };
   const recurrence: string[] = [];
   if (d.weekly && d.endDate === d.startDate) {
     recurrence.push(`RRULE:FREQ=WEEKLY${d.repeatUntil ? `;UNTIL=${d.repeatUntil.replaceAll('-', '')}` : ''}`);
@@ -298,8 +299,9 @@ const SWEEP_EVERY_MS = 10 * 60_000;
  * (just saved or deleted), that event straight away. Then, at most every few
  * minutes, everything: upcoming events not yet in Google (saved while it was
  * unlinked, or when Google was down), events marked deleted, and the replies.
+ * `force` checks everything now, whenever the last check was (just linked).
  */
-export async function syncCalendar(id?: string): Promise<{ linked: boolean }> {
+export async function syncCalendar(id?: string, { force = false } = {}): Promise<{ linked: boolean }> {
   const store = db();
   if (!store) return { linked: false };
   let token: string | null = null;
@@ -318,7 +320,7 @@ export async function syncCalendar(id?: string): Promise<{ linked: boolean }> {
   const claimed = await store.runTransaction(async tx => {
     const ref = store.doc('server_secrets/google_calendar_sweep');
     const last = Number((await tx.get(ref)).get('at') ?? 0);
-    if (Date.now() - last < SWEEP_EVERY_MS) return false;
+    if (!force && Date.now() - last < SWEEP_EVERY_MS) return false;
     tx.set(ref, { at: Date.now() });
     return true;
   }).catch(() => false);

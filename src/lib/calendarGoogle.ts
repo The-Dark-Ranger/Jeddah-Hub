@@ -411,11 +411,14 @@ function jeddahTime(t?: GoogleTime): { date: string; time?: string } | null {
 }
 
 /** Google's description as plain text (it may hold simple HTML). The site
- *  shows it as text, never as markup. */
-function plainText(html: string): string {
+ *  shows it as text, never as markup; still, no angle bracket survives, so
+ *  nothing in it can ever read as a tag (nested ones like `<scr<b>ipt>`
+ *  included), and entities are decoded only to quotes and spaces. */
+export function plainText(html: string): string {
   return html
     .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n').replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/[<>]/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
     .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 

@@ -119,7 +119,13 @@ export function findFile(files: SiteFile[], path: string): SiteFile | null {
  * page, does nothing when the page is opened on its own, and sends only two
  * numbers and the page's path (never its query, which can hold an RSVP code),
  * addressed to this site alone. */
-const reporter = (origin: string) => `<script>(function(){try{if(window.parent===window)return;var to=${JSON.stringify(origin)},last='',q=0,page=location.pathname;
+
+/** A string as a JavaScript literal that is safe inside a <script> tag:
+ *  the characters that could end the tag or the line are escaped. */
+const scriptString = (s: string) =>
+  JSON.stringify(s).replace(/[<>/\u2028\u2029]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+const reporter = (origin: string) => `<script>(function(){try{if(window.parent===window)return;var to=${scriptString(origin)},last='',q=0,page=location.pathname;
 function send(){q=0;var d=document.documentElement,b=document.body,h=Math.ceil(Math.max(d.scrollHeight,b?b.scrollHeight:0));var v=window.innerHeight,k=h+'/'+v;if(k!==last){last=k;window.parent.postMessage({jhEmbedHeight:h,jhEmbedView:v,jhEmbedPage:page},to);}}
 function soon(){if(!q)q=requestAnimationFrame(send);}
 addEventListener('load',function(){last='';soon();});addEventListener('resize',soon);

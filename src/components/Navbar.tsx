@@ -1,13 +1,17 @@
 'use client';
 
 /* Site navigation: links, theme and language switches, sign-in, and the
- * mobile drawer. */
+ * mobile drawer. Inside the dashboard the drawer holds the member's
+ * dashboard pages (see lib/dashboardMenu) and one Home link back to the
+ * public site, instead of the public site's sections. */
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link, usePathname, useRouter } from '@/i18n/routing';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
 import CalendarShortcut from '@/components/calendar/CalendarShortcut';
+import DashIcon from '@/components/dashboard/DashIcon';
+import { isDashboardPage, useDashboardMenu } from '@/lib/dashboardMenu';
 import ThemeLogo from './ThemeLogo';
 import styles from './Navbar.module.css';
 
@@ -69,11 +73,12 @@ export default function Navbar() {
   useEffect(() => { setMobileOpen(false); }, [pathname]);
 
   /* ── Scroll-hide on mobile, elevation once scrolled ──
-   * Hide-on-scroll is skipped on dashboard routes: the dashboard's own
-   * sub-nav is pinned directly below the navbar at a fixed offset matching
-   * its height (DashboardLayout.module.css), so a navbar that hides
-   * mid-scroll would leave a gap of page content where it used to be. */
+   * Hide-on-scroll is skipped on dashboard routes: there the bar's menu is
+   * the dashboard's navigation (on desktop the sidebar is pinned right
+   * below it), so it stays in reach. */
   const isDashboard = pathname === '/dashboard' || pathname.startsWith('/dashboard/');
+  const published = useDashboardMenu();
+  const dashMenu = isDashboard ? published : null;
   // While the drawer is open the page is pinned (see below), so scroll
   // events then are the pinning itself, not the reader moving.
   const drawerOpenRef = useRef(false);
@@ -147,7 +152,14 @@ export default function Navbar() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const handleLogout = async () => { await logout(); router.push('/'); setMobileOpen(false); };
+  const handleLogout = async () => {
+    setMobileOpen(false);
+    // The dashboard signs out its own way, so its guard doesn't send the
+    // member to the sign-in page on the way out.
+    if (dashMenu) { dashMenu.signOut(); return; }
+    await logout();
+    router.push('/');
+  };
 
   const handleLangSwitch = () => {
     try {
@@ -179,6 +191,12 @@ export default function Navbar() {
   // Segment-exact, so e.g. /projects doesn't light up for /projects-archive.
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
+
+  const chevron = (
+    <svg className={styles.mobileChevron} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m9 6 6 6-6 6" />
+    </svg>
+  );
 
   const navClass = [
     styles.navbar,
@@ -307,35 +325,73 @@ export default function Navbar() {
             </div>
           </div>
         )}
-        <ul className={styles.mobileLinks}>
-          {NAV_LINKS.map((l, i) => (
-            <li key={l.href} style={{ '--i': i } as React.CSSProperties}>
-              <Link
-                href={l.href}
-                onClick={closeMobile}
-                className={styles.mobileLink + (isActive(l.href) ? ' ' + styles.mobileLinkActive : '')}
-                aria-current={isActive(l.href) ? 'page' : undefined}
-              >
-                <span className={styles.mobileLinkIcon} aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d={LINK_ICONS[l.href]} />
-                  </svg>
-                </span>
-                <span className={styles.mobileLinkLabel}>{l.label}</span>
-                <svg className={styles.mobileChevron} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="m9 6 6 6-6 6" />
-                </svg>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {dashMenu ? (
+          <>
+            <ul className={styles.mobileLinks}>
+              <li style={{ '--i': 0 } as React.CSSProperties}>
+                <Link href="/" onClick={closeMobile} className={styles.mobileLink}>
+                  <span className={styles.mobileLinkIcon} aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d={LINK_ICONS['/']} />
+                    </svg>
+                  </span>
+                  <span className={styles.mobileLinkLabel}>{t('home')}</span>
+                  {chevron}
+                </Link>
+              </li>
+            </ul>
+            <p className={styles.mobileGroupTitle} id="drawer-dashboard-title">{dashMenu.title}</p>
+            <ul className={styles.mobileLinks + ' ' + styles.mobileDashLinks} aria-labelledby="drawer-dashboard-title">
+              {dashMenu.items.map((item, i) => {
+                const here = isDashboardPage(item.href, pathname);
+                return (
+                  <li key={item.href + item.label} style={{ '--i': i + 1 } as React.CSSProperties}>
+                    <Link
+                      href={item.href}
+                      onClick={closeMobile}
+                      className={styles.mobileLink + (here ? ' ' + styles.mobileLinkActive : '')}
+                      aria-current={here ? 'page' : undefined}
+                    >
+                      <span className={styles.mobileLinkIcon} aria-hidden="true"><DashIcon name={item.icon} size={18} /></span>
+                      <span className={styles.mobileLinkLabel}>{item.label}</span>
+                      {chevron}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ) : (
+          <ul className={styles.mobileLinks}>
+            {NAV_LINKS.map((l, i) => (
+              <li key={l.href} style={{ '--i': i } as React.CSSProperties}>
+                <Link
+                  href={l.href}
+                  onClick={closeMobile}
+                  className={styles.mobileLink + (isActive(l.href) ? ' ' + styles.mobileLinkActive : '')}
+                  aria-current={isActive(l.href) ? 'page' : undefined}
+                >
+                  <span className={styles.mobileLinkIcon} aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d={LINK_ICONS[l.href]} />
+                    </svg>
+                  </span>
+                  <span className={styles.mobileLinkLabel}>{l.label}</span>
+                  {chevron}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <div className={styles.mobileFooter}>
           {user ? (
             <>
-              <Link href="/dashboard" onClick={closeMobile} className={styles.mobilePrimaryBtn}>
-                {t('dashboard')}
-              </Link>
+              {!dashMenu && (
+                <Link href="/dashboard" onClick={closeMobile} className={styles.mobilePrimaryBtn}>
+                  {t('dashboard')}
+                </Link>
+              )}
               <button type="button" onClick={handleLogout} className={styles.mobileLogout}>
                 {t('logout')}
               </button>

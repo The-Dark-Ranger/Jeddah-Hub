@@ -640,6 +640,49 @@ test('a lead finds a member to add by typing, in English or Arabic', async ({ pa
   await expect(page.getByRole('option')).toHaveCount(0);
 });
 
+test('on a phone the menu holds the dashboard pages and one Home link back to the site', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, PEOPLE.curator);
+  await page.goto('/en/dashboard');
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+  // No strip of tabs under the bar: the pages are in the menu.
+  await expect(page.getByRole('navigation', { name: 'Dashboard navigation' })).toBeHidden();
+  const drawer = page.locator('#mobile-nav-drawer');
+  const menu = page.getByRole('button', { name: 'Toggle menu' });
+
+  await menu.click();
+  await expect(drawer.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+  await expect(drawer.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
+  await expect(drawer.getByRole('link', { name: 'Role Assignments' })).toBeVisible();
+  await expect(drawer.getByRole('link', { name: 'Who We Are' })).toHaveCount(0);
+  await expect(drawer.getByRole('link', { name: 'Dashboard', exact: true })).toHaveCount(0);
+  await drawer.getByRole('link', { name: 'My Profile' }).click();
+  await page.waitForURL(/\/en\/dashboard\/shaper\/profile/);
+  await expect(drawer).toBeHidden();
+  await menu.click();
+  await expect(drawer.getByRole('link', { name: 'My Profile' })).toHaveAttribute('aria-current', 'page');
+
+  // Home goes back to the site, whose menu shows its usual sections again.
+  await drawer.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.waitForURL(/\/en$/);
+  await menu.click();
+  await expect(drawer.getByRole('link', { name: 'Who We Are' })).toBeVisible();
+  await expect(drawer.getByRole('link', { name: 'Overview' })).toHaveCount(0);
+  await drawer.getByRole('link', { name: 'Dashboard', exact: true }).click();
+  await page.waitForURL(/\/en\/dashboard$/);
+
+  // Signing out from the dashboard's menu lands on the home page.
+  await menu.click();
+  await drawer.getByRole('button', { name: 'Sign Out' }).click();
+  await page.waitForURL(/\/en$/);
+
+  // On a desktop the sidebar is still there.
+  await signIn(page, PEOPLE.curator);
+  await page.setViewportSize({ width: 1366, height: 800 });
+  await page.goto('/en/dashboard');
+  await expect(page.getByRole('navigation', { name: 'Dashboard navigation' })).toBeVisible();
+});
+
 test.describe('every dashboard page on a phone and a desktop', () => {
   const ROLE_PAGES = {
     curator: ['', '/shaper/profile', '/shaper/my-projects', '/curator/members', '/curator/initiatives', '/curator/roster',

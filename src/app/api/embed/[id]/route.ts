@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isRateLimited, clientIp } from '@/lib/rateLimit';
-import { IMMUTABLE, SECURITY_HEADERS, notFound, readFields, siteOf, unavailable } from '@/lib/embedStore';
+import { IMMUTABLE, SECURITY_HEADERS, notFound, readFields, siteOf, unavailable, withHeightReporter } from '@/lib/embedStore';
 
 /* Serves an activity's uploaded HTML page (see src/lib/embeds.ts), or, for a
  * whole site, sends the frame on to the site's start page
@@ -40,7 +40,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   const html = fields.html?.stringValue;
   if (!html) return notFound();
-  return new NextResponse(html, {
+  return new NextResponse(withHeightReporter(html, new URL(req.url).origin), {
     headers: { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': IMMUTABLE },
   });
 }

@@ -6,7 +6,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { googleControl, googleReply, googleState } from './fakeGoogle';
+import { googleAdd, googleControl, googleRemove, googleReply, googleState, type FakeEvent } from './fakeGoogle';
 import { expectNoSidewaysScroll, PEOPLE, signIn, watchErrors } from './helpers';
 
 process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8085';
@@ -311,6 +311,11 @@ test('members see what’s new since their last visit, on the calendar and the n
   await expect(page.getByRole('button', { name: /This week's events: .* new/ })).toHaveCount(0);
 
   // The calendar marks them for this visit too, and opens one from the list.
+  // (First let the browser's own "looked now" land, so it can't arrive after this.)
+  await expect.poll(async () => {
+    const at = (await db.doc(`calendar_seen/${PEOPLE.shaper.uid}`).get()).get('at');
+    return at ? Date.now() - at.toMillis() : Infinity;
+  }).toBeLessThan(60_000);
   await db.doc(`calendar_seen/${PEOPLE.shaper.uid}`).set({ at: new Date(Date.now() - 3_600_000) });
   await openCalendar(page);
   await expect(page.getByText(/new events? since your last visit/)).toBeVisible();
@@ -348,6 +353,84 @@ test('the link in an invite opens that event; keys and the List view get around'
   await openCalendar(page);
   await expect(page.getByRole('button', { name: 'List', pressed: true })).toBeVisible();
   await page.getByRole('button', { name: 'Month', exact: true }).click();
+  expect(errors).toEqual([]);
+});
+
+test('events already on the hub’s Google Calendar show on the site, read-only, follow Google, and lead the dashboard', async ({ page }) => {
+  const errors = watchErrors(page);
+  const at = (day: string, hm: string) => `${day}T${hm}:00+03:00`;
+  const hub = { email: HUB, self: true };
+  const familyDay: FakeEvent = {
+    id: 'gfamilyday', summary: 'Shapers family day', location: 'Corniche park',
+    description: 'Bring <b>snacks</b><br>and water &amp; hats',
+    start: { dateTime: at(inDays(2), '16:00') }, end: { dateTime: at(inDays(2), '19:00') },
+    organizer: hub, created: new Date().toISOString(),
+    attendees: [{ ...hub, responseStatus: 'accepted' }, { email: PEOPLE.shaper.email, responseStatus: 'accepted' }, { email: 'friend@outside.org', responseStatus: 'needsAction' }],
+  };
+  await googleAdd(familyDay);
+  await googleAdd({ id: 'gpartner', summary: 'Partner roundtable', start: { date: inDays(3) }, end: { date: inDays(5) },
+    organizer: { email: 'host@partner.org', displayName: 'Partner Org' }, attendees: [{ ...hub, responseStatus: 'accepted' }] });
+  // Left out: private, cancelled, declined by the hub, and Google's special kinds.
+  const left = { start: { dateTime: at(inDays(2), '09:00') }, end: { dateTime: at(inDays(2), '10:00') }, organizer: hub, attendees: [] };
+  await googleAdd({ ...left, id: 'gprivate', summary: 'Private dentist', visibility: 'private' });
+  await googleAdd({ ...left, id: 'gcancelled', summary: 'Cancelled thing', status: 'cancelled' });
+  await googleAdd({ ...left, id: 'gdeclined', summary: 'Declined thing', organizer: { email: 'x@y.org' }, attendees: [{ ...hub, responseStatus: 'declined' }] });
+  await googleAdd({ ...left, id: 'gooo', summary: 'Out of office', eventType: 'outOfOffice' });
+  const googleBefore = (await googleState()).calls.length;
+
+  await signIn(page, PEOPLE.curator);
+  await checkWithGoogleNow(page);
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Shapers family day/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Partner roundtable/ }).first()).toBeVisible();
+  for (const out of ['Private dentist', 'Cancelled thing', 'Declined thing', 'Out of office']) {
+    await expect(page.getByText(out)).toHaveCount(0);
+  }
+
+  // Read-only, from Google: its notes as plain text, the member's reply, no Edit.
+  await openEvent(page, 'Shapers family day');
+  await expect(dialog(page)).toContainText("From the hub's Google Calendar");
+  await expect(dialog(page)).toContainText('Bring snacks');
+  await expect(dialog(page)).toContainText('and water & hats');
+  await expect(dialog(page)).toContainText('Sami Shaper');
+  await expect(dialog(page)).toContainText('1 going');
+  await expect(dialog(page).getByRole('button', { name: 'Edit' })).toHaveCount(0);
+  await dialog(page).getByRole('button', { name: 'Close' }).click();
+  await openEvent(page, 'Partner roundtable');
+  await expect(dialog(page)).toContainText("From Partner Org's calendar invite");
+  // Nothing was sent back to Google.
+  expect((await googleState()).calls.length).toBe(googleBefore);
+
+  // A curator hides one: gone, and it stays gone after the next check, while Google keeps it.
+  await dialog(page).getByRole('button', { name: 'Hide' }).click();
+  await expect(page.getByText('Hidden from the calendar')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Partner roundtable/ })).toHaveCount(0);
+  await checkWithGoogleNow(page);
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Shapers family day/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Partner roundtable/ })).toHaveCount(0);
+  expect((await googleState()).events.some(e => e.id === 'gpartner')).toBe(true);
+
+  // Changed in Google: the site follows.
+  await googleAdd({ ...familyDay, summary: 'Shapers family day at the beach' });
+  await checkWithGoogleNow(page);
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Shapers family day at the beach/ }).first()).toBeVisible();
+
+  // Every member's dashboard shows what's next, soonest first, and opens it on the calendar.
+  await page.goto('/en/dashboard');
+  const next = page.locator('section', { has: page.getByRole('heading', { name: "What's next" }) });
+  const first = next.getByRole('listitem').first().getByRole('link');
+  await expect(first).toBeVisible();
+  const title = (await first.locator('[class*="liveTitle"]').textContent())!.replace(/(Now|New)$/, '').trim();
+  await first.click();
+  await expect(dialog(page).getByRole('heading', { name: title })).toBeVisible();
+
+  // Deleted in Google: gone from the site.
+  await googleRemove('gfamilyday');
+  await checkWithGoogleNow(page);
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Shapers family day/ })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

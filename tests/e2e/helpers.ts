@@ -30,6 +30,8 @@ export const EMBED_ACTIVITY_SLUG = 'interactive-demo';
  *  style sheet, pictures and a data file), served from /api/embed/<id>/…. */
 export const EMBED_SITE_ID = 'EmBdTestSite00000001';
 export const SITE_FIXTURE = 'tests/e2e/fixtures/site';
+/** A Hub Activity showing that site (hidden from the homepage). */
+export const EMBED_SITE_SLUG = 'interactive-site';
 
 export const PUBLISHED_POST = {
   title: 'Trees along the corniche',

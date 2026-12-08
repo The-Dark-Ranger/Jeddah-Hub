@@ -256,6 +256,9 @@
   background: transparent; opacity: 0; transition: opacity .35s ease;
 }
 .embedFrameReady { opacity: 1; }
+/* Fitted to its page (ActivityEmbed.tsx): the height comes from the page, so
+   none of the usual caps apply, on phones either. */
+.embedFrameWrap.embedFitted { min-height: 0; max-height: none; }
 .embedLoading {
   position: absolute; inset: 0; z-index: 2;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem;

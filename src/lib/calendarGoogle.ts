@@ -16,7 +16,7 @@
  * Google library to keep up to date. */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { decodeJwt } from 'jose';
-import { FieldValue, getFirestore, type DocumentSnapshot, type Firestore } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, getFirestore, type DocumentSnapshot, type Firestore } from 'firebase-admin/firestore';
 import { adminApp } from './firebaseAdmin';
 import { USE_EMULATORS } from './emulators';
 import { SITE_URL } from './seo';
@@ -247,6 +247,8 @@ function planned(snap: DocumentSnapshot, book: Book) {
 async function syncEvent(token: string | null, snap: DocumentSnapshot, book: Book) {
   const d = snap.data() as EventData | undefined;
   if (!d) return;
+  // Brought in from the hub's Google Calendar: it lives there, never sent back.
+  if (d.source === 'invite') return;
   const synced = d.google as { hash?: string } | undefined;
   if (d.deleted === true) {
     if (synced?.hash && token) {
@@ -352,11 +354,173 @@ export async function syncCalendar(id?: string, { force = false } = {}): Promise
   let done = 0;
   for (const snap of [...removed.docs, ...all]) {
     if (done >= 25) break; // keep one request short; the next sweep carries on
+    if (snap.get('source') === 'invite') continue; // from Google already
     // Unchanged events are skipped by comparing fingerprints, without asking Google.
     if (!snap.get('deleted') && (!token || (snap.get('google') as { hash?: string } | undefined)?.hash === planned(snap, book).hash)) continue;
     await syncEvent(token, snap, book).catch(err => console.error('[calendar] sync failed', snap.id, err));
     done++;
   }
-  if (token) await pullReplies(token, all, book).catch(err => console.error('[calendar] replies failed', err));
+  if (token) {
+    await pullReplies(token, all, book).catch(err => console.error('[calendar] replies failed', err));
+    await pullGoogleEvents(token, store, book).catch(err => console.error('[calendar] import failed', err));
+  }
   return { linked: !!token };
+}
+
+/* ── Events already on the hub's Google Calendar ─────────────────────────
+ * Everything the hub had in its Google Calendar before the site was linked,
+ * and anything added there since (the hub's own events and invites it was
+ * sent), is copied onto the site's calendar so members see what's next.
+ * These copies are read-only on the site (source 'invite', see
+ * firestore.rules): Google stays the place they're edited, they are never
+ * sent back to it, and a curator can hide one that isn't for members
+ * (`hidden`), which this keeps. Left out: the site's own events, cancelled
+ * and private ones, ones the hub declined, and Google's special kinds
+ * (focus time, out of office, birthdays). */
+
+const IMPORT_BACK_DAYS = 30;
+const IMPORT_AHEAD_DAYS = 180;
+
+interface GoogleTime { date?: string; dateTime?: string }
+export interface GoogleItem {
+  id: string;
+  status?: string;
+  visibility?: string;
+  eventType?: string;
+  summary?: string;
+  description?: string;
+  location?: string;
+  created?: string;
+  start?: GoogleTime;
+  end?: GoogleTime;
+  organizer?: { email?: string; displayName?: string; self?: boolean };
+  attendees?: { email?: string; responseStatus?: string; self?: boolean }[];
+  extendedProperties?: { private?: Record<string, string> };
+}
+
+/** A stable document id for a Google event (each week of a series has its own). */
+const importedId = (googleId: string) => `g${createHash('sha256').update(googleId).digest('hex').slice(0, 30)}`;
+
+/** Google's start or end as a date, and a time unless it's all day, in Jeddah. */
+function jeddahTime(t?: GoogleTime): { date: string; time?: string } | null {
+  if (t?.date) return /^\d{4}-\d{2}-\d{2}$/.test(t.date) ? { date: t.date } : null;
+  const ms = t?.dateTime ? Date.parse(t.dateTime) : NaN;
+  if (Number.isNaN(ms)) return null;
+  const iso = new Date(ms + 3 * 3_600_000).toISOString(); // Jeddah is UTC+3 all year
+  return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
+}
+
+/** Google's description as plain text (it may hold simple HTML). The site
+ *  shows it as text, never as markup. */
+function plainText(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n').replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** The site's copy of one Google event, or null to leave it out. */
+export function importedEvent(item: GoogleItem, emails: Map<string, string>) {
+  if (item.status === 'cancelled' || item.visibility === 'private' || item.visibility === 'confidential') return null;
+  if (item.extendedProperties?.private?.jeddahHubId) return null; // the site's own
+  if (item.eventType && item.eventType !== 'default') return null;
+  if (item.attendees?.some(a => a.self && a.responseStatus === 'declined')) return null;
+  const start = jeddahTime(item.start);
+  const end = jeddahTime(item.end);
+  if (!start || !end) return null;
+  // Google's all-day end is the day after; a timed event ending at midnight ends the day before.
+  const endDate = !start.time ? addDay(end.date, -1) : end.time === '00:00' && end.date > start.date ? addDay(end.date, -1) : end.date;
+  if (endDate < start.date) return null;
+  const sameDay = endDate === start.date;
+
+  const uidOf = new Map([...emails].map(([uid, email]) => [email, uid]));
+  const people: { userId: string; role: 'guest' }[] = [];
+  const replies: Record<string, string> = {};
+  let outsideGuests = 0;
+  for (const a of item.attendees ?? []) {
+    if (a.self) continue;
+    const uid = uidOf.get(String(a.email ?? '').toLowerCase());
+    if (!uid) { outsideGuests++; continue; }
+    if (people.some(p => p.userId === uid)) continue;
+    people.push({ userId: uid, role: 'guest' });
+    if (a.responseStatus && REPLY[a.responseStatus]) replies[uid] = REPLY[a.responseStatus];
+  }
+  const ours = item.organizer?.self === true || String(item.organizer?.email ?? '').toLowerCase() === HUB_ACCOUNT;
+  return {
+    title: (item.summary ?? '').trim().slice(0, 140) || '(No title)',
+    kind: ours ? 'hub' : 'external',
+    initiativeId: '',
+    startDate: start.date,
+    endDate,
+    // Several days: shown as whole days, like the site's own multi-day events.
+    ...(start.time && sameDay ? { startTime: start.time, endTime: end.time } : {}),
+    ...(item.location ? { location: item.location.trim().slice(0, 200) } : {}),
+    ...(item.description ? { notes: plainText(item.description).slice(0, 2000) } : {}),
+    people,
+    replies,
+    ...(outsideGuests ? { outsideGuests } : {}),
+    createdBy: 'google',
+    source: 'invite',
+    organizerName: ours ? '' : (item.organizer?.displayName || item.organizer?.email || '').trim().slice(0, 120),
+  };
+}
+
+/** Copies the hub's Google Calendar events onto the site's calendar, keeps
+ *  them up to date, and removes ones that are gone from Google. */
+async function pullGoogleEvents(token: string, store: Firestore, book: Book) {
+  const now = Date.now();
+  const timeMin = new Date(now - IMPORT_BACK_DAYS * 86_400_000).toISOString();
+  const timeMax = new Date(now + IMPORT_AHEAD_DAYS * 86_400_000).toISOString();
+  const items: GoogleItem[] = [];
+  let page = '';
+  let complete = false;
+  for (let i = 0; i < 8; i++) {
+    const res = await google(token, 'GET', `?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`);
+    if (!res.ok) return; // try again at the next check
+    const list = await res.json();
+    items.push(...((list.items ?? []) as GoogleItem[]));
+    page = list.nextPageToken ?? '';
+    if (!page) { complete = true; break; }
+  }
+
+  const col = store.collection('calendar_events');
+  const existing = new Map((await col.where('source', '==', 'invite').get()).docs.map(s => [s.id, s]));
+  const seen = new Set<string>();
+  const writes: { id: string; data: Record<string, unknown> | null }[] = [];
+  for (const item of items) {
+    if (typeof item.id !== 'string' || !item.id) continue;
+    const data = importedEvent(item, book.emails);
+    if (!data) continue;
+    const id = importedId(item.id);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const hash = hashOf(data);
+    const before = existing.get(id);
+    if (before?.get('imported.hash') === hash) continue;
+    const created = item.created ? Date.parse(item.created) : NaN;
+    writes.push({ id, data: {
+      ...data,
+      imported: { googleId: item.id, hash },
+      // Kept as they were: a curator hiding it, and when it first appeared.
+      ...(before?.get('hidden') === true ? { hidden: true } : {}),
+      createdAt: before?.get('createdAt') ?? (Number.isNaN(created) ? FieldValue.serverTimestamp() : Timestamp.fromMillis(created)),
+      updatedAt: FieldValue.serverTimestamp(),
+    } });
+  }
+  // Gone from Google (deleted, cancelled, declined or made private), within
+  // the dates just read. Only when the whole list was read.
+  if (complete) {
+    const fromDate = timeMin.slice(0, 10);
+    for (const [id, snap] of existing) {
+      if (!seen.has(id) && String(snap.get('endDate') ?? '') >= fromDate) writes.push({ id, data: null });
+    }
+  }
+  for (let i = 0; i < writes.length; i += 400) {
+    const batch = store.batch();
+    for (const w of writes.slice(i, i + 400)) {
+      if (w.data) batch.set(col.doc(w.id), w.data);
+      else batch.delete(col.doc(w.id));
+    }
+    await batch.commit();
+  }
 }

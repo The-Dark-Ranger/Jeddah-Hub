@@ -22,6 +22,7 @@ import RoleHero, { HeroBadge, HeroLine } from '@/components/dashboard/RoleHero';
 import { memberId, type MemberEntry } from '@/lib/types';
 import { intlLocale } from '@/lib/dates';
 import LoadFailed from '@/components/dashboard/LoadFailed';
+import UpcomingPanel from './UpcomingPanel';
 import DashIcon, { type DashIconName } from '@/components/dashboard/DashIcon';
 
 interface Stats {
@@ -420,6 +421,9 @@ export default function DashboardHome() {
           )}
         </section>
       )}
+
+      {/* What's next on the hub calendar */}
+      <UpcomingPanel />
 
       {/* Stats */}
       <div className={styles.statsGrid} aria-busy={statsLoading}>

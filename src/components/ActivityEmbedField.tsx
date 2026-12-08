@@ -5,7 +5,7 @@
  * pages, scripts, styles and pictures) chosen as files, a folder or a .zip,
  * or dropped on the field. Everything is uploaded as soon as it is chosen
  * (src/lib/embeds.ts) and the activity keeps only the page's address. */
-import { useId, useState, type DragEvent } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { EMBED_MAX_BYTES, uploadEmbed, uploadEmbedFiles, saveEmbedSite, type UploadedFile } from '@/lib/embeds';
 import { EMBED_FILE_MAX_BYTES, EMBED_SANDBOX, EMBED_SITE_MAX_BYTES, EMBED_SITE_MAX_FILES } from '@/lib/embedPolicy';
@@ -22,6 +22,10 @@ interface Props {
 /** What was uploaded this visit, so the start page can still be changed. */
 interface Uploaded { summary: string; files: UploadedFile[]; pages: string[]; entry: string }
 
+/** The preview's two screens: a phone, and a computer drawn at full size and scaled to fit. */
+const SCREENS = { phone: { width: 390, height: 720 }, computer: { width: 1280, height: 800 } } as const;
+type Screen = keyof typeof SCREENS;
+
 const KB = (n: number) => Math.round(n / 1000);
 const MB = (n: number) => Math.round(n / 1_000_000);
 const list = (names: string[]) => names.length > 4 ? `${names.slice(0, 4).join(', ')} +${names.length - 4}` : names.join(', ');
@@ -35,6 +39,21 @@ export default function ActivityEmbedField({ form, setForm }: Props) {
   const [notes, setNotes] = useState<string[]>([]);
   const [uploaded, setUploaded] = useState<Uploaded | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [screen, setScreen] = useState<Screen>('phone');
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [boxWidth, setBoxWidth] = useState(0);
+  // The preview scales to the editor's width, which changes with the window.
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const watch = new ResizeObserver(([entry]) => setBoxWidth(entry.contentRect.width));
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [form.embedUrl]);
+  const size = SCREENS[screen];
+  // The frame's edge sits outside the page's own width (thicker on the phone).
+  const edge = screen === 'phone' ? 16 : 2;
+  const scale = boxWidth ? Math.min(1, boxWidth / (size.width + edge)) : 1;
 
   const failMessage = (code: string) => {
     const at = code.indexOf(':');
@@ -126,14 +145,24 @@ export default function ActivityEmbedField({ form, setForm }: Props) {
       </p>
 
       {form.embedUrl ? (<>
-        <iframe
-          key={form.embedUrl}
-          src={form.embedUrl}
-          title={t('embedPreview')}
-          className={styles.previewFrame}
-          sandbox={EMBED_SANDBOX}
-          referrerPolicy="no-referrer"
-        />
+        <div className={styles.screens} role="group" aria-label={t('embedPreviewAs')}>
+          {(Object.keys(SCREENS) as Screen[]).map(s => (
+            <button key={s} type="button" className={styles.screenBtn} aria-pressed={screen === s} onClick={() => setScreen(s)}>
+              {t(s === 'phone' ? 'embedPhone' : 'embedComputer')}
+            </button>
+          ))}
+        </div>
+        <div ref={boxRef} className={styles.previewBox} style={{ height: Math.round((size.height + edge) * scale) }}>
+          <iframe
+            key={form.embedUrl}
+            src={form.embedUrl}
+            title={t('embedPreview')}
+            className={styles.previewFrame + (screen === 'phone' ? ' ' + styles.previewPhone : '')}
+            style={{ width: size.width, height: size.height, transform: `scale(${scale})` }}
+            sandbox={EMBED_SANDBOX}
+            referrerPolicy="no-referrer"
+          />
+        </div>
         <div className={styles.row}>
           <span className={styles.attached}>{uploaded?.summary || t('embedAttached')}</span>
           {uploaded && uploaded.pages.length > 1 && (

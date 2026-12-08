@@ -7,7 +7,7 @@
 import { expect, test, type Browser, type FrameLocator, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import JSZip from 'jszip';
-import { EMBED_ACTIVITY_SLUG, EMBED_ID, EMBED_SITE_ID, PEOPLE, SITE_FIXTURE, expectNoSidewaysScroll, signIn, watchErrors } from './helpers';
+import { EMBED_ACTIVITY_SLUG, EMBED_ID, EMBED_SITE_ID, EMBED_SITE_SLUG, PEOPLE, SITE_FIXTURE, expectNoSidewaysScroll, signIn, watchErrors } from './helpers';
 
 const REAL_FILE = !!process.env.EMBED_FILE;
 const PAGE_PATH = `/activities/${EMBED_ACTIVITY_SLUG}`;
@@ -221,4 +221,43 @@ test('a member uploads a whole site from the activity editor: a folder, loose fi
   await field.locator('input[multiple]').setInputFiles([`${SITE_FIXTURE}/config.js`, `${SITE_FIXTURE}/assets/dot.png`]);
   await expect(field.getByRole('alert')).toHaveText("There's no web page (.html) among those files.");
   expect(errors).toEqual([]);
+});
+
+test('a long page fits its frame, so there is one page to scroll; short and screen-filling pages keep the usual frame', async ({ browser }) => {
+  for (const screen of [SCREENS[0], SCREENS[4]]) {
+    const { context, page } = await openOn(browser, screen);
+    const errors = watchErrors(page);
+    await page.goto(`/en/activities/${EMBED_SITE_SLUG}`, { waitUntil: 'load' });
+    const height = async () => (await wrap(page).boundingBox())!.height;
+    const site = () => page.frames().find(f => f.url().includes(EMBED_SITE_ID))!;
+
+    // The long home page: the frame grows to it and doesn't scroll inside.
+    await expect(frame(page).locator('h1')).toHaveText('Site test home', { timeout: 15_000 });
+    await expect.poll(height, { timeout: 10_000 }).toBeGreaterThan(2400);
+    expect(await site().evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(2);
+    await expectNoSidewaysScroll(page);
+    // Its end is reached by scrolling the activity page itself.
+    await frame(page).locator('#end').scrollIntoViewIfNeeded();
+    await expect(frame(page).locator('#end')).toBeInViewport();
+
+    // Another page of the site, a short one: back to the usual frame.
+    await frame(page).locator('#next').click();
+    await expect(frame(page).locator('h1')).toHaveText('Second page');
+    await expect.poll(height, { timeout: 10_000 }).toBeLessThan(screen.height + 1);
+
+    // A page as tall as its window: kept at the usual frame, not grown for ever.
+    await frame(page).locator('#loop').click();
+    await expect(frame(page).locator('h1')).toHaveText('As tall as its window');
+    await page.waitForTimeout(2500);
+    expect(await height()).toBeLessThan(screen.height + 1);
+
+    // Full screen still covers the screen, and closes back to the page.
+    await page.locator('#interactive').getByRole('button', { name: /full screen/i }).first().click();
+    const full = (await page.locator('#interactive [role="dialog"]').boundingBox())!;
+    expect(Math.round(full.height)).toBeGreaterThanOrEqual(screen.height - 1);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#interactive [role="dialog"]')).toHaveCount(0);
+    expect(errors).toEqual([]);
+    await context.close();
+  }
 });

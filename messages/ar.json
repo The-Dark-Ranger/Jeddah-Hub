@@ -1100,7 +1100,10 @@
     "embedSiteTooLarge": "هذا أكثر مما تتسع له صفحة واحدة: حتى {files} ملفًا و{max} ميغابايت للمجموع.",
     "embedFileRefused": "تعذّر رفع {name}. تحقق منه وحاول مرة أخرى.",
     "embedSkipped": "لم تُرفع (نوع لا تستخدمه الصفحة): {names}",
-    "embedShrunk": "صُغّرت لتناسب الحد: {names}"
+    "embedShrunk": "صُغّرت لتناسب الحد: {names}",
+    "embedPreviewAs": "المعاينة على",
+    "embedPhone": "الجوال",
+    "embedComputer": "الكمبيوتر"
   },
   "CharterPage": {
     "eyebrow": "مجتمع صنّاع العالم",
@@ -1494,6 +1497,9 @@
     "going": "سيحضرون",
     "nothingUpcoming": "لا شيء قادم خلال الأيام الـ{shown} القادمة.",
     "keyboardHint": "المفاتيح: ← → للتنقل · T لليوم · N لفعالية جديدة · W / M / L لطرق العرض",
-    "swipeHint": "اسحب لتغيير الأسبوع"
+    "swipeHint": "اسحب لتغيير الأسبوع",
+    "nextTitle": "ما القادم",
+    "nextFailed": "تعذّر تحميل التقويم. حاول مرة أخرى بعد قليل.",
+    "fromGoogle": "من تقويم Google الخاص بالمركز"
   }
 }

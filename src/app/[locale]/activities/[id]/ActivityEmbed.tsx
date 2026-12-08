@@ -11,7 +11,13 @@
  * - Full screen enlarges this same frame over the page (and uses the
  *   browser's own full screen where it has one), so the page keeps its
  *   place and it works every time, on phones too. Close, Esc or the
- *   browser's own exit return it. Reload starts the page over. */
+ *   browser's own exit return it. Reload starts the page over.
+ * - The frame fits the page: each uploaded page reports its height (a script
+ *   the server adds, see lib/embedStore.ts), and the frame grows to it, so a
+ *   long page scrolls with the activity page instead of inside a box, on
+ *   phones especially. Pages that fill the screen (a game, a deck) keep the
+ *   usual frame, and so does a page whose height follows the frame's own
+ *   (it would grow for ever). Moving to another page of a site fits again. */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { EMBED_SANDBOX } from '@/lib/embedPolicy';
@@ -23,12 +29,22 @@ const useIsClient = () => useSyncExternalStore(noop, () => true, () => false);
 
 /** How long the spinner may cover the frame before it is shown anyway. */
 const REVEAL_AFTER_MS = 6000;
+/** The tallest the frame grows to fit its page. */
+const MAX_FIT = 20_000;
+
+/** What the page inside has reported, for fitting the frame. */
+interface FitTrack { page: string; lastGap: number; sameGap: number; locked: boolean; fittedAt: number }
+const freshTrack = (): FitTrack => ({ page: '', lastGap: -1, sameGap: 0, locked: false, fittedAt: 0 });
 
 export default function ActivityEmbed({ src, title }: { src: string; title: string }) {
   const t = useTranslations('ActivityPage');
   const isClient = useIsClient();
   const wrapRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [fit, setFit] = useState<number | null>(null);
+  const fitRef = useRef<number | null>(null);
+  const track = useRef<FitTrack>(freshTrack());
   const [attempt, setAttempt] = useState(0);
   const [loadedAttempt, setLoadedAttempt] = useState(-1);
   const [timedOutAttempt, setTimedOutAttempt] = useState(-1);
@@ -41,6 +57,47 @@ export default function ActivityEmbed({ src, title }: { src: string; title: stri
     const timer = window.setTimeout(() => setTimedOutAttempt(attempt), REVEAL_AFTER_MS);
     return () => window.clearTimeout(timer);
   }, [isClient, attempt]);
+
+  const applyFit = (h: number | null) => { fitRef.current = h; setFit(h); };
+
+  // The page inside says how tall it is; only its own frame is listened to,
+  // and only a number is read.
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      const frame = frameRef.current;
+      if (!frame || e.source !== frame.contentWindow) return;
+      const d = e.data as { jhEmbedHeight?: unknown; jhEmbedView?: unknown; jhEmbedPage?: unknown } | null;
+      if (!d || typeof d !== 'object') return;
+      const h = d.jhEmbedHeight, view = d.jhEmbedView;
+      if (typeof h !== 'number' || typeof view !== 'number' || !Number.isFinite(h) || !Number.isFinite(view)) return;
+      const page = typeof d.jhEmbedPage === 'string' ? d.jhEmbedPage.slice(0, 500) : '';
+      if (page !== track.current.page) track.current = { ...freshTrack(), page };
+      const t = track.current;
+      if (t.locked) return;
+      // Taller than its window by this much; nothing more means it fits, or
+      // fills its window by design, so the usual frame is right.
+      const gap = Math.round(h - view);
+      if (gap <= 2) { if (fitRef.current !== null && t.lastGap < 0) applyFit(null); return; }
+      // A page whose height follows the frame's own answers every resize at
+      // once, taller by the same amount again: keep the usual frame for it.
+      // (Pictures loading one by one also add height, but not straight after
+      // a resize.)
+      const echo = Date.now() - t.fittedAt < 400 && Math.abs(gap - t.lastGap) <= 2;
+      t.sameGap = echo ? t.sameGap + 1 : 0;
+      t.lastGap = gap;
+      if (t.sameGap >= 3) { t.locked = true; applyFit(null); return; }
+      t.fittedAt = Date.now();
+      applyFit(Math.min(Math.round(h), MAX_FIT));
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
+  const reload = () => {
+    track.current = freshTrack();
+    applyFit(null);
+    setAttempt(a => a + 1);
+  };
 
   const close = useCallback(() => {
     setExpanded(false);
@@ -86,7 +143,7 @@ export default function ActivityEmbed({ src, title }: { src: string; title: stri
         <div className={styles.embedHeader}>
           <h2 id="interactive-heading" className={styles.embedHeading}>{t('embedHeading')}</h2>
           <div className={styles.embedTools}>
-            <button type="button" className={styles.embedTool} onClick={() => setAttempt(a => a + 1)}
+            <button type="button" className={styles.embedTool} onClick={reload}
               aria-label={t('embedReload')} title={t('embedReload')}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
             </button>
@@ -103,7 +160,8 @@ export default function ActivityEmbed({ src, title }: { src: string; title: stri
 
         <div
           ref={wrapRef}
-          className={styles.embedFrameWrap + (expanded ? ' ' + styles.embedExpanded : '')}
+          className={styles.embedFrameWrap + (expanded ? ' ' + styles.embedExpanded : '') + (fit && !expanded ? ' ' + styles.embedFitted : '')}
+          style={fit && !expanded ? { height: fit } : undefined}
           role={expanded ? 'dialog' : undefined}
           aria-modal={expanded || undefined}
           aria-label={expanded ? title : undefined}
@@ -117,6 +175,7 @@ export default function ActivityEmbed({ src, title }: { src: string; title: stri
           )}
           {isClient && (
             <iframe
+              ref={frameRef}
               key={attempt}
               src={src}
               title={t('embedTitle', { title })}

@@ -334,6 +334,34 @@
 .liveTitle { font-weight: 600; font-size: .9rem; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .liveMeta { font-size: max(12px, .78rem); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* What's next: a date badge in the event's kind colour (as on the Calendar). */
+.nextList { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.nextItem {
+  display: flex; align-items: center; gap: .8rem; min-height: 52px;
+  padding: .5rem .6rem; border-radius: 10px; color: inherit; text-decoration: none;
+  transition: background .15s ease;
+}
+.nextItem:hover { background: var(--background-alt); }
+.nextItem:focus-visible { outline: 2px solid var(--primary-blue); outline-offset: 2px; }
+.nextDate {
+  --kind: var(--primary-blue);
+  flex: none; width: 46px; padding: .3rem 0; border-radius: 10px; text-align: center; line-height: 1.1;
+  background: color-mix(in srgb, var(--kind) 12%, transparent); color: var(--kind);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kind) 30%, transparent);
+}
+.nextDate span { display: block; font-size: max(11px, .68rem); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.nextDate b { display: block; font-size: 1.15rem; font-weight: 800; }
+.next_initiative { --kind: #2563eb; }
+.next_hub { --kind: #7c3aed; }
+.next_external { --kind: #ea580c; }
+.next_deadline { --kind: #dc2626; }
+.nextNow, .nextNew {
+  display: inline-block; margin-inline-start: .45rem; padding: .05rem .4rem; border-radius: 999px; vertical-align: middle;
+  font-size: max(11px, .66rem); font-weight: 800; letter-spacing: .03em; text-transform: uppercase;
+}
+.nextNow { background: #16a34a; color: #fff; }
+.nextNew { background: var(--primary-blue); color: #fff; }
+
 @media (max-width: 760px) {
   .liveGrid { grid-template-columns: 1fr; }
 }

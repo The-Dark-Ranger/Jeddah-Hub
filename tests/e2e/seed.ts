@@ -6,7 +6,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { readFileSync, readdirSync } from 'node:fs';
 import { embedTypeOf } from '../../src/lib/embedPolicy';
 import { startFakeGoogle } from './fakeGoogle';
-import { EMBED_ACTIVITY_SLUG, EMBED_ID, EMBED_SITE_ID, PEOPLE, PHOTO_ID, PHOTO_PATH, PHOTO_URI, PUBLISHED_POST, SITE_FIXTURE } from './helpers';
+import { EMBED_ACTIVITY_SLUG, EMBED_ID, EMBED_SITE_ID, EMBED_SITE_SLUG, PEOPLE, PHOTO_ID, PHOTO_PATH, PHOTO_URI, PUBLISHED_POST, SITE_FIXTURE } from './helpers';
 
 export default async function seed() {
   // Google, for the calendar tests (tests/e2e/fakeGoogle.ts); stopped after the run.
@@ -78,6 +78,11 @@ export default async function seed() {
   await db.doc(`embeds/${EMBED_SITE_ID}`).set({
     files, entry: 'index.html', size: files.reduce((n, f) => n + f.size, 0),
     uploadedBy: PEOPLE.curator.uid, createdAt: '2026-01-01T00:00:00.000Z',
+  });
+  await db.doc('initiatives/interactive-site').set({
+    type: 'hub_activity', title: 'Interactive Site', slug: EMBED_SITE_SLUG, kind: 'workshop',
+    description: 'An activity showing a whole uploaded site.', active: false, embedUrl: `/api/embed/${EMBED_SITE_ID}`,
+    createdAt: '2026-01-01T00:00:00.000Z',
   });
   await db.doc('initiatives/interactive-demo').set({
     type: 'hub_activity', title: 'Interactive Demo', slug: EMBED_ACTIVITY_SLUG, kind: 'workshop',

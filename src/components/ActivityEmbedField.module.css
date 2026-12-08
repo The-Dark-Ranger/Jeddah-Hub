@@ -35,10 +35,22 @@
 }
 .error { margin: 0; font-size: 0.82rem; font-weight: 600; color: #dc2626; }
 .status { margin: 0; font-size: 0.82rem; color: var(--text-muted); }
+/* The preview: the page drawn at a phone's or a computer's real width, then
+   scaled to fit, so it looks as it will on that screen. */
+.screens { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; border-radius: 9px; background: var(--background-alt); border: 1px solid var(--border-color); }
+.screenBtn {
+  min-height: 34px; padding: 0 .85rem; border: 0; border-radius: 7px; cursor: pointer;
+  background: transparent; color: var(--text-muted); font: inherit; font-size: .82rem; font-weight: 600;
+}
+.screenBtn[aria-pressed="true"] { background: var(--card-bg); color: var(--text-main); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.screenBtn:focus-visible { outline: 2px solid var(--primary-blue); outline-offset: 1px; }
+.previewBox { position: relative; overflow: hidden; display: flex; justify-content: center; direction: ltr; }
 .previewFrame {
-  display: block; width: 100%; height: 340px; border: 1px solid var(--border-color);
+  display: block; flex: none; transform-origin: top center; border: 1px solid var(--border-color);
   border-radius: 10px; background: var(--card-bg);
 }
+/* A phone: rounded like one, with a thicker edge. */
+.previewPhone { border: 8px solid #0f172a; border-radius: 34px; box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .45); }
 .dragging { border-style: dashed; border-color: var(--primary-blue); background: color-mix(in srgb, var(--primary-blue) 6%, transparent); }
 .entry { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--text-muted); }
 .entry select {

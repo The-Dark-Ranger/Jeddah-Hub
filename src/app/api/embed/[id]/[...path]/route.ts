@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isRateLimited, clientIp } from '@/lib/rateLimit';
-import { IMMUTABLE, SECURITY_HEADERS, findFile, notFound, readFields, siteOf, unavailable } from '@/lib/embedStore';
+import { IMMUTABLE, SECURITY_HEADERS, findFile, notFound, readFields, siteOf, unavailable, withHeightReporter } from '@/lib/embedStore';
 
 /* Serves one file of an activity's uploaded site: /api/embed/<site>/<path>,
  * e.g. index.html, rsvp.html, config.js or assets/hero.webp. Every file gets
@@ -41,7 +41,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const bytes = data?.data?.bytesValue;
   if (bytes === undefined) return notFound();
 
-  return new NextResponse(Buffer.from(bytes, 'base64'), {
+  const raw = Buffer.from(bytes, 'base64');
+  // Pages get the height script (see embedStore.ts); everything else is served as uploaded.
+  const body = file.type === 'text/html' ? withHeightReporter(raw, new URL(req.url).origin) : new Uint8Array(raw);
+  return new NextResponse(body, {
     headers: {
       ...SECURITY_HEADERS,
       'Content-Type': TEXT.test(file.type) ? `${file.type}; charset=utf-8` : file.type,

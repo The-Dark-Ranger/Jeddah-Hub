@@ -12,10 +12,13 @@ export const CLIENT_SECRET = 'test-client-secret';
 const SCOPE = 'https://www.googleapis.com/auth/calendar.events';
 const EVENTS = '/calendar/v3/calendars/primary/events';
 
-export interface FakeAttendee { email: string; responseStatus: string }
+export interface FakeAttendee { email: string; responseStatus: string; self?: boolean }
 export interface FakeEvent {
   id: string; summary: string; start: Record<string, string>; end: Record<string, string>;
   recurrence?: string[]; attendees: FakeAttendee[]; extendedProperties?: { private?: Record<string, string> };
+  // Events made in Google itself also carry these.
+  status?: string; visibility?: string; eventType?: string; description?: string; location?: string; created?: string;
+  organizer?: { email: string; displayName?: string; self?: boolean };
 }
 /** One call to the calendar, as the tests check it. */
 export interface FakeCall { method: string; id: string; sendUpdates: string | null }
@@ -58,6 +61,9 @@ export function startFakeGoogle(): Promise<Server> {
     // ── For the tests ──
     if (url.pathname === '/__state') return json(200, { events: [...state.events.values()], calls: state.calls, control: state.control });
     if (url.pathname === '/__reset') { state = fresh(); return json(200, {}); }
+    // An event made in Google itself (not by the site), as Google would list it.
+    if (url.pathname === '/__add') { const e = JSON.parse(await body(req)) as FakeEvent; state.events.set(e.id, e); return json(200, e); }
+    if (url.pathname === '/__remove') { state.events.delete(JSON.parse(await body(req)).id); return json(200, {}); }
     if (url.pathname === '/__control') { Object.assign(state.control, JSON.parse(await body(req) || '{}')); return json(200, state.control); }
     if (url.pathname === '/__reply') {
       // A member answers the invite in their own calendar app.
@@ -147,4 +153,12 @@ export async function googleControl(c: Partial<Control>) {
 }
 export async function googleReply(email: string, status: 'accepted' | 'declined' | 'tentative') {
   await fetch(`${FAKE_GOOGLE}/__reply`, { method: 'POST', body: JSON.stringify({ email, status }) });
+}
+
+/** Puts an event straight into the hub's Google Calendar, as if made in Google. */
+export async function googleAdd(e: FakeEvent) {
+  await fetch(`${FAKE_GOOGLE}/__add`, { method: 'POST', body: JSON.stringify(e) });
+}
+export async function googleRemove(id: string) {
+  await fetch(`${FAKE_GOOGLE}/__remove`, { method: 'POST', body: JSON.stringify({ id }) });
 }

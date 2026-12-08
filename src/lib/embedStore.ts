@@ -110,3 +110,38 @@ export function findFile(files: SiteFile[], path: string): SiteFile | null {
     ?? files.find(f => f.path.toLowerCase() === `${lower.replace(/\/$/, '')}/index.html`)
     ?? (sameName.length === 1 ? sameName[0] : null);
 }
+
+/* ── Fitting the frame to the page ──────────────────────────────────────
+ * Every uploaded page is served with this small script added at its end. It
+ * tells the activity page around it how tall the page and its window are, so
+ * the frame grows to fit and the visitor scrolls one page instead of a box
+ * inside a page (ActivityEmbed.tsx). It runs inside the same sandbox as the
+ * page, does nothing when the page is opened on its own, and sends only two
+ * numbers and the page's path (never its query, which can hold an RSVP code),
+ * addressed to this site alone. */
+
+/** A string as a JavaScript literal that is safe inside a <script> tag:
+ *  the characters that could end the tag or the line are escaped. */
+const scriptString = (s: string) =>
+  JSON.stringify(s).replace(/[<>/\u2028\u2029]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+const reporter = (origin: string) => `<script>(function(){try{if(window.parent===window)return;var to=${scriptString(origin)},last='',q=0,page=location.pathname;
+function send(){q=0;var d=document.documentElement,b=document.body,h=Math.ceil(Math.max(d.scrollHeight,b?b.scrollHeight:0));var v=window.innerHeight,k=h+'/'+v;if(k!==last){last=k;window.parent.postMessage({jhEmbedHeight:h,jhEmbedView:v,jhEmbedPage:page},to);}}
+function soon(){if(!q)q=requestAnimationFrame(send);}
+addEventListener('load',function(){last='';soon();});addEventListener('resize',soon);
+if(window.ResizeObserver){var ro=new ResizeObserver(soon);ro.observe(document.documentElement);if(document.body)ro.observe(document.body);}else{setInterval(send,1000);}
+soon();}catch(e){}})();</script>`;
+
+/** The page with the height script added, just before </body> (or at the
+ *  end), addressed to `origin` (the site serving it). Done on the bytes, so
+ *  a page in any text encoding stays as it was. Without a plain origin, the
+ *  page is served as uploaded. */
+export function withHeightReporter(page: Buffer | string, origin: string): Uint8Array<ArrayBuffer> {
+  const raw = typeof page === 'string' ? Buffer.from(page, 'utf8') : page;
+  if (!/^https?:\/\/[a-z0-9.-]+(:\d{2,5})?$/i.test(origin)) return new Uint8Array(raw);
+  // latin1 maps each byte to one character, so the index is the byte offset.
+  const at = raw.toString('latin1').toLowerCase().lastIndexOf('</body>');
+  const script = Buffer.from(reporter(origin), 'utf8');
+  const out = at < 0 ? Buffer.concat([raw, script]) : Buffer.concat([raw.subarray(0, at), script, raw.subarray(at)]);
+  return new Uint8Array(out);
+}

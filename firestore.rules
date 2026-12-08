@@ -1071,11 +1071,24 @@ service cloud.firestore {
       return after.diff(before).affectedKeys().hasOnly(['deleted', 'updatedAt'])
              && after.get('deleted', false) == true;
     }
+    // Copied from the hub's Google Calendar by the server (source 'invite'):
+    // edited in Google, never here. Curators, vice curators and impact
+    // officers may only hide one that isn't for members.
+    function calendarImported(d) {
+      return d.get('source', 'site') == 'invite';
+    }
+    function calendarHiding(before, after) {
+      return isCuratorOrImpact() && calendarImported(before)
+             && after.diff(before).affectedKeys().hasOnly(['hidden', 'updatedAt'])
+             && after.hidden == true;
+    }
     function calendarUpdateOk(before, after) {
       let manager = isCuratorOrImpact();
       let member = isAnyMember();
-      return before.get('deleted', false) != true && calendarMayEdit(before, manager, member)
-             && (calendarRemoving(before, after) || calendarEditOk(before, after, manager, member));
+      return before.get('deleted', false) != true
+             && (calendarHiding(before, after)
+                 || (!calendarImported(before) && calendarMayEdit(before, manager, member)
+                     && (calendarRemoving(before, after) || calendarEditOk(before, after, manager, member))));
     }
     match /calendar_events/{eventId} {
       allow read: if isAnyMember();

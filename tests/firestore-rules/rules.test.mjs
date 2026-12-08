@@ -701,6 +701,25 @@ describe('calendar events', () => {
   const put = (db, id, d) => setDoc(doc(db, 'calendar_events', id), d);
   const stored = (id, d) => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'calendar_events', id), d));
 
+  it('events copied from the hub’s Google Calendar: read by members, only hidden by managers, never edited', async () => {
+    const imported = { ...ev('google'), source: 'invite', organizerName: '', imported: { googleId: 'abc', hash: 'h' } };
+    await stored('g1', imported);
+    await assertSucceeds(getDoc(doc(as('mate'), 'calendar_events', 'g1')));
+    // Nobody makes one from a browser.
+    await assertFails(put(as('cur'), 'g2', { ...imported, createdBy: 'cur' }));
+    // Not edited, deleted or marked deleted, even by a curator.
+    await assertFails(updateDoc(doc(as('cur'), 'calendar_events', 'g1'), { title: 'Changed' }));
+    await assertFails(updateDoc(doc(as('cur'), 'calendar_events', 'g1'), { deleted: true }));
+    await assertFails(deleteDoc(doc(as('cur'), 'calendar_events', 'g1')));
+    // Hidden: by a manager only, and nothing else changed with it.
+    await assertFails(updateDoc(doc(as('mate'), 'calendar_events', 'g1'), { hidden: true }));
+    await assertFails(updateDoc(doc(as('cur'), 'calendar_events', 'g1'), { hidden: true, title: 'x' }));
+    await assertSucceeds(updateDoc(doc(as('impact'), 'calendar_events', 'g1'), { hidden: true }));
+    // The site's own events can't be hidden this way.
+    await stored('s1', ev('author'));
+    await assertFails(updateDoc(doc(as('cur'), 'calendar_events', 's1'), { hidden: true }));
+  });
+
   it('every member can read events; visitors and people without a role cannot', async () => {
     await stored('e1', ev('author'));
     await assertSucceeds(getDoc(doc(as('mate'), 'calendar_events', 'e1')));

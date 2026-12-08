@@ -42,7 +42,8 @@ export default function EventDetails({ occ, clashes, onClose, onEdit, onToast }:
       .filter(Boolean).join(' · ');
 
   // Replies show once the event's invites have gone out from the hub's Google Calendar.
-  const showReplies = access.invitesLive && e.synced && !invite;
+  // A Google Calendar event the hub organised brings its guests' replies with it.
+  const showReplies = invite ? !!e.hasReplies : access.invitesLive && e.synced;
   const team = e.people.filter(p => p.role === 'team');
   // An "everyone" event invites every member: its list is who said they're going.
   const invited = e.allMembers ? [...new Set([...access.everyoneIds, ...e.people.map(p => p.userId)])] : e.people.map(p => p.userId);
@@ -108,7 +109,7 @@ export default function EventDetails({ occ, clashes, onClose, onEdit, onToast }:
         {f.notes(e) && <p className={styles.notes}>{f.notes(e)}</p>}
 
         <div className={styles.source}>
-          {invite ? <><Icon name="mail" size={16} />{t('fromInvite', { name: f.organizer(e) })}</>
+          {invite ? <><Icon name="mail" size={16} />{f.organizer(e) ? t('fromInvite', { name: f.organizer(e) }) : t('fromGoogle')}</>
             : e.source === 'activity' ? <><Icon name="external" size={16} />{t('fromActivity')}{e.activitySlug ? <> · <Link className={styles.link} href={`/activities/${e.activitySlug}`}>{t('publicPage')}</Link></> : null}</>
             : <><Icon name="calendar" size={16} />{t('fromSite', { name: f.person(e.createdBy ?? '') })}</>}
         </div>
@@ -119,7 +120,8 @@ export default function EventDetails({ occ, clashes, onClose, onEdit, onToast }:
 
         {(e.people.length > 0 || e.allMembers) && (
           <p className={styles.summary}>
-            {invite ? t('inviteRepliesNote') : !access.invitesLive ? t('invitesSoon') : e.syncFailed ? t('invitesFailed')
+            {invite ? (e.hasReplies ? t('repliesSummary', { yes: count('yes'), maybe: count('maybe'), no: count('no'), none: count('none') }) : t('inviteRepliesNote'))
+              : !access.invitesLive ? t('invitesSoon') : e.syncFailed ? t('invitesFailed')
               : !e.synced ? t('invitesSending') : t('repliesSummary', { yes: count('yes'), maybe: count('maybe'), no: count('no'), none: count('none') })}
           </p>
         )}
@@ -141,7 +143,7 @@ export default function EventDetails({ occ, clashes, onClose, onEdit, onToast }:
           {canEdit && <button type="button" className={styles.btn} onClick={onEdit}><Icon name="edit" />{t('edit')}</button>}
           {canHide && (
             <button type="button" className={styles.btn} onClick={() => {
-              calendarActions.remove(e.id).then(() => onToast(t('hidden')), () => onToast(t('errSave')));
+              calendarActions.hide(e.id).then(() => onToast(t('hidden')), () => onToast(t('errSave')));
               onClose();
             }}>
               <Icon name="hide" />{t('hide')}

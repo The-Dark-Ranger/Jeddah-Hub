@@ -100,5 +100,16 @@ publish them now: `npm run deploy:rules`.
   member (not alumni): with 50 members, that's 50 invites, and every edit
   to that event emails all of them again.
 - **The link in each invite** opens that event on the site's Calendar.
+- **Events already in Google Calendar** show on the site too. Every few
+  minutes, the site reads the hub account's calendar from 30 days back to 6
+  months ahead and copies its events onto the members' Calendar and the
+  "What's next" list on every dashboard: the hub's own events, and invites
+  the hub account was sent. They're marked "From the hub's Google Calendar"
+  (or with the sender's name), can't be edited on the site (edit them in
+  Google; the site follows), and disappear when they're deleted in Google.
+  Left out: private events (set an event to Private in Google to keep it off
+  the site), cancelled ones, ones the hub declined, and out-of-office, focus
+  time and birthdays. A curator can **Hide** one that isn't for members; it
+  stays in Google.
 - **How it works**, for whoever maintains the site: see
   `src/lib/calendarGoogle.ts`.

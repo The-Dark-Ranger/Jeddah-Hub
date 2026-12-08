@@ -71,7 +71,9 @@ export default function CalendarPage() {
   const [listDays, setListDays] = useState(LIST_DAYS);
   const [nowMinutes, setNowMinutes] = useState(-1);
   const [linking, setLinking] = useState(false);
-  const pendingEvent = useRef<string | null>(null);
+  // An event to open from the address: state, so it opens whether the events
+  // arrive after it (a fresh page) or were already loaded (from the dashboard).
+  const [pendingEvent, setPendingEvent] = useState<string | null>(null);
   const dateInput = useRef<HTMLInputElement>(null);
 
   const setView = (v: View) => {
@@ -94,7 +96,7 @@ export default function CalendarPage() {
     const apply = setTimeout(() => {
       if (v) setViewChoice(v);
       if (isDateKey(date)) setAnchor(date);
-      if (id && /^[A-Za-z0-9_-]{1,64}$/.test(id)) pendingEvent.current = id;
+      if (id && /^[A-Za-z0-9_-]{1,64}$/.test(id)) setPendingEvent(id);
     }, 0);
     return () => clearTimeout(apply);
   }, []);
@@ -167,16 +169,17 @@ export default function CalendarPage() {
 
   // ?event=<id> (from an invite): open it once the events are in.
   useEffect(() => {
-    const id = pendingEvent.current;
+    const id = pendingEvent;
     if (!id || status !== 'ready') return;
-    pendingEvent.current = null;
     const e = events.find(x => x.id === id);
-    if (!e) return;
     // Its next date (a weekly series), or its own date.
-    const date = firstFrom(e, today);
-    const show = setTimeout(() => { goTo(date, e.id); setOpen({ type: 'event', occ: occurrenceOn(e, date) }); }, 0);
+    const date = e ? firstFrom(e, today) : '';
+    const show = setTimeout(() => {
+      setPendingEvent(null);
+      if (e) { goTo(date, e.id); setOpen({ type: 'event', occ: occurrenceOn(e, date) }); }
+    }, 0);
     return () => clearTimeout(show);
-  }, [status, events, today, goTo]);
+  }, [pendingEvent, status, events, today, goTo]);
 
   // Back from Google's sign-in (Link Google Calendar): say how it went, once.
   useEffect(() => {

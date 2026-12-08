@@ -80,7 +80,9 @@ function toEvent(id: string, d: DocumentData): CalendarEvent {
     synced: !!d.google?.hash,
     syncFailed: d.google?.failed === true,
     outsideGuests: typeof d.outsideGuests === 'number' ? d.outsideGuests : undefined,
-    source: 'site',
+    // Copied from the hub's Google Calendar by the server (see calendarGoogle.ts).
+    source: d.source === 'invite' ? 'invite' : 'site',
+    organizerName: d.source === 'invite' ? (d.organizerName || '') : undefined,
     createdBy: d.createdBy,
     allMembers: d.allMembers === true,
     replies: known,
@@ -127,7 +129,8 @@ async function start(uid: string) {
     stopEvents = onSnapshot(
       query(collection(db, 'calendar_events'), where('endDate', '>=', from)),
       // Events marked deleted wait for the server to cancel their invites; they're already gone here.
-      snap => set({ status: 'ready', events: snap.docs.filter(e => e.get('deleted') !== true).map(e => toEvent(e.id, e.data())) }),
+      // Hidden: a Google Calendar event a curator took off the members' calendar.
+      snap => set({ status: 'ready', events: snap.docs.filter(e => e.get('deleted') !== true && e.get('hidden') !== true).map(e => toEvent(e.id, e.data())) }),
       () => set({ status: 'error' }),
     );
     stopGoogle = onSnapshot(doc(db, 'calendar_settings', 'google'), snap => {
@@ -210,6 +213,11 @@ export const calendarActions = {
   async remove(id: string) {
     await updateDoc(doc(db, 'calendar_events', id), { deleted: true, updatedAt: serverTimestamp() });
     void sync(id);
+  },
+  /** Takes an event copied from the hub's Google Calendar off the members'
+   *  calendar; it stays in Google, and the next copy keeps it hidden. */
+  async hide(id: string) {
+    await updateDoc(doc(db, 'calendar_events', id), { hidden: true, updatedAt: serverTimestamp() });
   },
   async skipWeek(id: string, date: string) {
     await updateDoc(doc(db, 'calendar_events', id), { skipDates: arrayUnion(date), updatedAt: serverTimestamp() });

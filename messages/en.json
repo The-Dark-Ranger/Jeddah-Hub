@@ -1100,7 +1100,10 @@
     "embedSiteTooLarge": "That's too much for one page: up to {files} files and {max} MB in all.",
     "embedFileRefused": "{name} couldn't be uploaded. Check it and try again.",
     "embedSkipped": "Left out (not a kind of file a page can use): {names}",
-    "embedShrunk": "Made smaller to fit: {names}"
+    "embedShrunk": "Made smaller to fit: {names}",
+    "embedPreviewAs": "Preview as",
+    "embedPhone": "Phone",
+    "embedComputer": "Computer"
   },
   "CharterPage": {
     "eyebrow": "Global Shapers Community",
@@ -1494,6 +1497,9 @@
     "going": "Going",
     "nothingUpcoming": "Nothing coming up in the next {shown} days.",
     "keyboardHint": "Keys: ← → move · T today · N new event · W / M / L views",
-    "swipeHint": "Swipe to change week"
+    "swipeHint": "Swipe to change week",
+    "nextTitle": "What's next",
+    "nextFailed": "The calendar couldn't load. Try again in a moment.",
+    "fromGoogle": "From the hub's Google Calendar"
   }
 }

@@ -53,6 +53,10 @@
     "source-map-js": "^1.2.2",
     "@grpc/grpc-js": "^1.14.6",
     "@fastify/busboy": "^3.2.3",
-    "jwks-rsa": "3.2.2"
+    "jwks-rsa": "3.2.2",
+    "unzipper": "^0.12.5",
+    "archiver-utils": {
+      "glob": "^14.0.6"
+    }
   }
 }

@@ -63,6 +63,11 @@ const PERMISSIONS_POLICY = [
 const nextConfig: NextConfig = {
   // Don't advertise the framework/version in an X-Powered-By header.
   poweredByHeader: false,
+  // The Excel exports run in the browser (exceljs' own prebuilt copy). The
+  // server only renders those pages, so it loads exceljs as a plain package
+  // instead of bundling its Node source, whose zip reader mentions optional
+  // packages (an S3 client) that aren't installed.
+  serverExternalPackages: ['exceljs'],
   async headers() {
     return [
       {

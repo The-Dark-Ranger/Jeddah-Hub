@@ -86,7 +86,7 @@ export default function ExportEmails() {
     <div className={styles.page}>
       <div className={styles.header}>
         <div>
-          <h2 className={styles.title}>{t('dataExport')}</h2>
+          <h1 className={styles.title}>{t('dataExport')}</h1>
           <p className={styles.subtitle}>{t('exportDesc')}</p>
         </div>
         <button type="button" className={styles.refreshBtn} onClick={() => void load()} disabled={loading}>

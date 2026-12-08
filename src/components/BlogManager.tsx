@@ -226,7 +226,7 @@ export default function BlogManager({ user }: { user: UserProfile }) {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="15 18 9 12 15 6"/></svg>
             {t('back')}
           </button>
-          <h2>{view === 'edit' ? t('editPostTitle') : t('newPostTitle')}</h2>
+          <h1>{view === 'edit' ? t('editPostTitle') : t('newPostTitle')}</h1>
         </div>
         <form onSubmit={handleSave} className={styles.form}>
           {view === 'write' && restored && (
@@ -292,7 +292,7 @@ export default function BlogManager({ user }: { user: UserProfile }) {
     <div className={styles.page}>
       <div className={styles.pageHeader}>
         <div>
-          <h2 className={styles.pageTitle}>{t('pageTitle')}</h2>
+          <h1 className={styles.pageTitle}>{t('pageTitle')}</h1>
           <p className={styles.pageSubtitle}>
             {canReview ? t('subtitleAll') : t('subtitleOwn')}
           </p>

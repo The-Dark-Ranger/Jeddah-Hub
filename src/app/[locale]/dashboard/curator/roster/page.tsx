@@ -350,7 +350,7 @@ export default function ManageRoster() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h2 className={styles.title}>{isCurator ? t('manageRoster') : t('myTeamsRoster')}</h2>
+        <h1 className={styles.title}>{isCurator ? t('manageRoster') : t('myTeamsRoster')}</h1>
         {!isCurator && <p className={styles.leadNote}>{t('rosterLeadNote')}</p>}
       </div>
 

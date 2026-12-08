@@ -44,10 +44,12 @@ consent screen**) and choose **Get started**.
 
 1. In **Google Auth Platform > Clients**, choose **Create client**.
 2. **Application type:** Web application. **Name:** `Jeddah Hub website`.
-3. Under **Authorized redirect URIs**, add exactly:
-   `https://www.jeddahhub.org/api/calendar/google/callback`
-   (the site's address as set in `NEXT_PUBLIC_SITE_URL`, followed by
-   `/api/calendar/google/callback`).
+3. Under **Authorized redirect URIs**, add both, exactly:
+   `https://jeddahhub.org/api/calendar/google/callback` and
+   `https://www.jeddahhub.org/api/calendar/google/callback`.
+   The live site uses its address as set in `NEXT_PUBLIC_SITE_URL`
+   (`https://jeddahhub.org` when that isn't set), followed by
+   `/api/calendar/google/callback`; Google refuses any address not listed.
    To test on a Vercel preview, also add that preview's address followed
    by the same path. A preview uses its own Firebase project, so it is
    linked separately and invites only the members in that project.

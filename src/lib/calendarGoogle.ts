@@ -411,13 +411,26 @@ function jeddahTime(t?: GoogleTime): { date: string; time?: string } | null {
 }
 
 /** Google's description as plain text (it may hold simple HTML). The site
- *  shows it as text, never as markup; still, no angle bracket survives, so
- *  nothing in it can ever read as a tag (nested ones like `<scr<b>ipt>`
- *  included), and entities are decoded only to quotes and spaces. */
+ *  shows it as text, never as markup; still, it is read one character at a
+ *  time and everything from `<` to `>` is dropped, so no angle bracket ever
+ *  survives and nothing in it can read as a tag (nested ones like
+ *  `<scr<b>ipt>` included). Line breaks and block ends become new lines.
+ *  Entities are decoded only to quotes, spaces and `&`. */
 export function plainText(html: string): string {
-  return html
-    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n').replace(/<[^>]*>/g, '')
-    .replace(/[<>]/g, '')
+  let out = '';
+  let tag: string | null = null;
+  for (const ch of html) {
+    if (tag !== null) {
+      if (ch !== '>') { tag += ch; continue; }
+      if (/^(br|\/p|\/div|\/li|\/h\d)\b/i.test(tag.trim())) out += '\n';
+      tag = null;
+    } else if (ch === '<') {
+      tag = '';
+    } else if (ch !== '>') {
+      out += ch;
+    }
+  }
+  return out
     .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
     .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }

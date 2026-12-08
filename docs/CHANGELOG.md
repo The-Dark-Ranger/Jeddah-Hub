@@ -5,6 +5,9 @@ which has the full description and how it was tested.
 
 ## December 2026
 
+### 8 December, evening (not yet live)
+- Hub Activities: the member who created an activity or workshop (their proposal was approved) can now read its registration and after-event responses, alongside curators, vice curators and impact officers, for logging its impact. On Dashboard > My Hub Activities, their activity shows **View Responses**, with the number of new ones; it opens the same list as the curators' (answers, star averages, spreadsheet download), and opening it marks them read. They see only their own activities' responses, can't change or delete them, and other members see none (firestore.rules, with tests).
+
 ### 8 December, after going live (not yet live)
 - Calendar: events already in the hub's Google Calendar now show on the site, so members see everything that's coming, including what was sent before the site was linked. Every few minutes the site reads the hub account's calendar (30 days back to 6 months ahead) and copies its events: the hub's own and invites it was sent, with the guests who are members and their replies. They're read-only on the site ("From the hub's Google Calendar", or the sender's name), follow changes made in Google, and go when deleted there. Private, cancelled and declined events, and out-of-office, focus time and birthdays, are left out. Curators, vice curators and impact officers can hide one that isn't for members; it stays in Google and stays hidden. Nothing is ever sent back to Google for these, so nobody gets a second invite.
 - Dashboard: a "What's next" list on every member's Overview shows the next five events on the hub calendar (on now and new ones marked), each opening on the Calendar. Fixed: opening an event from a link while the calendar's events were already loaded (as from the dashboard) didn't open it.

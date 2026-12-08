@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import {
-  addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where,
+  addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where,
 } from 'firebase/firestore';
 
 let env;
@@ -578,6 +578,45 @@ describe('private data and roles', () => {
     await assertFails(addDoc(collection(anon(), 'contact_messages'), { name: 'x', message: 'y' }));
     await assertFails(addDoc(collection(anon(), 'newsletter_subscribers'), { email: 'a@b.co' }));
     await assertFails(addDoc(collection(as('mate'), 'activity_responses'), { activityId: 'a' }));
+  });
+});
+
+describe('activity responses', () => {
+  // act1 was created from mate's proposal; act2 from someone else's.
+  const seed = () => env.withSecurityRulesDisabled(async c => {
+    const d = c.firestore();
+    await setDoc(doc(d, 'initiatives', 'act1'), { type: 'hub_activity', title: 'Mine', proposedBy: 'mate' });
+    await setDoc(doc(d, 'initiatives', 'act2'), { type: 'hub_activity', title: 'Theirs', proposedBy: 'lead' });
+    await setDoc(doc(d, 'activity_responses', 'r1'), { activityId: 'act1', formType: 'registration', answers: {}, read: false, submittedAt: 'x' });
+    await setDoc(doc(d, 'activity_responses', 'r2'), { activityId: 'act2', formType: 'registration', answers: {}, read: false, submittedAt: 'x' });
+  });
+  const of = (who, id) => query(collection(as(who), 'activity_responses'), where('activityId', '==', id));
+
+  it('the member who created the activity reads its responses (the list, the unread count), and marks them read', async () => {
+    await seed();
+    await assertSucceeds(getDocs(of('mate', 'act1')));
+    await assertSucceeds(getCountFromServer(query(of('mate', 'act1'), where('read', '==', false))));
+    await assertSucceeds(getDoc(doc(as('mate'), 'activity_responses', 'r1')));
+    await assertSucceeds(updateDoc(doc(as('mate'), 'activity_responses', 'r1'), { read: true }));
+  });
+  it('but not another activity’s, not all of them at once, and changes nothing else', async () => {
+    await seed();
+    await assertFails(getDocs(of('mate', 'act2')));
+    await assertFails(getDoc(doc(as('mate'), 'activity_responses', 'r2')));
+    await assertFails(getDocs(collection(as('mate'), 'activity_responses')));
+    await assertFails(updateDoc(doc(as('mate'), 'activity_responses', 'r1'), { answers: { x: 'changed' } }));
+    await assertFails(deleteDoc(doc(as('mate'), 'activity_responses', 'r1')));
+    // Another member, or someone without a role, sees none of them.
+    await assertFails(getDocs(of('author', 'act1')));
+    await assertFails(getDocs(of('norole', 'act1')));
+  });
+  it('curators, vice curators and impact officers read every activity’s, as before', async () => {
+    await seed();
+    for (const who of ['cur', 'vice', 'impact']) {
+      await assertSucceeds(getDocs(of(who, 'act2')));
+      await assertSucceeds(getDocs(collection(as(who), 'activity_responses')));
+    }
+    await assertSucceeds(deleteDoc(doc(as('impact'), 'activity_responses', 'r2')));
   });
 });
 

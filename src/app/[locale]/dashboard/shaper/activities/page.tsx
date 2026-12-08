@@ -3,10 +3,13 @@
 /* Dashboard > My Hub Activities: any member proposes an activity or workshop
  * with the full form, follows what happened to it, and asks for changes to
  * the ones they proposed or that belong to an initiative they lead. Nothing
- * here touches the live site directly: a reviewer approves each request. */
+ * here touches the live site directly: a reviewer approves each request.
+ * The member who proposed an activity also reads its registration and
+ * after-event responses here (firestore.rules: activity_responses), to log
+ * its impact. */
 import { useState, useEffect, useCallback, useId } from 'react';
 import {
-  collection, getDocs, addDoc, deleteDoc, doc, query, updateDoc, where, writeBatch,
+  collection, getCountFromServer, getDocs, addDoc, deleteDoc, doc, query, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
@@ -24,10 +27,15 @@ import { useBusy } from '@/components/dashboard/useBusy';
 import { useSaveFailed } from '@/components/dashboard/useSaveFailed';
 // Same page structure and classes as the curators' Hub Activities page.
 import styles from '../../curator/activities/Activities.module.css';
+import ActivityResponsesModal from '../../curator/activities/ActivityResponsesModal';
 import { intlLocale } from '@/lib/dates';
 import { errorCode } from '@/lib/types';
 
 interface LedInitiative { id: string; title: string; }
+
+/** Its responses are this member's to read: they created it, and it has a form. */
+const canSeeResponses = (a: HubActivity, uid: string) =>
+  a.proposedBy === uid && !!(a.customForm?.enabled || a.feedbackForm?.enabled);
 
 /** What the editor is doing: a new proposal, a change to a live activity,
  *  correcting a request still waiting, or sending a declined one again. */
@@ -60,6 +68,9 @@ export default function MyHubActivitiesPage() {
   /** '' means the whole hub rather than one initiative. */
   const [formInitiativeId, setFormInitiativeId] = useState('');
   const [justSent, setJustSent] = useState(false);
+  /** New responses waiting, by activity (the ones this member created). */
+  const [responseCounts, setResponseCounts] = useState<Record<string, number>>({});
+  const [responsesFor, setResponsesFor] = useState<HubActivity | null>(null);
 
   const uid = user?.uid;
 
@@ -79,10 +90,17 @@ export default function MyHubActivitiesPage() {
         .map(d => ({ id: d.id, title: d.data().title as string }));
       const ledIds = new Set(led.map(l => l.id));
       setLedInitiatives(led);
-      setActivities(activitySnap.docs
+      const mine = activitySnap.docs
         .map(d => ({ id: d.id, ...(d.data() as Omit<HubActivity, 'id'>) }))
         .filter(a => a.proposedBy === uid || (a.initiativeId && ledIds.has(a.initiativeId)))
-        .sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0)));
+        .sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
+      setActivities(mine);
+      // New responses on the ones this member created, without opening each.
+      const counts = await Promise.all(mine.filter(a => canSeeResponses(a, uid)).map(a =>
+        getCountFromServer(query(collection(db, 'activity_responses'), where('activityId', '==', a.id), where('read', '==', false)))
+          .then(c => [a.id, c.data().count] as const)
+          .catch(() => [a.id, 0] as const)));
+      setResponseCounts(Object.fromEntries(counts));
       setRequests(requestSnap.docs
         .map(d => ({ id: d.id, ...(d.data() as Omit<ActivityChangeRequest, 'id'>) }))
         .sort((a, b) => (b.requestedAt ?? '').localeCompare(a.requestedAt ?? '')));
@@ -236,6 +254,13 @@ export default function MyHubActivitiesPage() {
               const busy = isBusy(`activity:${a.id}`);
               return (
                 <ActivityCard key={a.id} activity={a}>
+                  {uid && canSeeResponses(a, uid) && (
+                    <button type="button"
+                      className={styles.responsesBtn + (responseCounts[a.id] > 0 ? ' ' + styles.responsesBtnHasNew : '')}
+                      onClick={() => setResponsesFor(a)}>
+                      {responseCounts[a.id] > 0 ? t('viewResponsesCount', { n: responseCounts[a.id] }) : t('viewResponses')}
+                    </button>
+                  )}
                   {pendingForActivity(a.id) ? (
                     <p className={styles.proposalMeta}>{t('changeRequestPendingNotice')}</p>
                   ) : (
@@ -325,6 +350,14 @@ export default function MyHubActivitiesPage() {
             </div>
           )}
         </ActivityEditorModal>
+      )}
+
+      {responsesFor && (
+        <ActivityResponsesModal
+          activity={responsesFor}
+          onClose={() => setResponsesFor(null)}
+          onRead={() => setResponseCounts(c => ({ ...c, [responsesFor.id]: 0 }))}
+        />
       )}
     </div>
   );

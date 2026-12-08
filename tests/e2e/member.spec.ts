@@ -2,6 +2,8 @@
  * and approving a Hub Activity, each followed from start to finish. */
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { getApps, initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
 import { expectNoSidewaysScroll, isInViewport, PEOPLE, signIn, UPLOAD_FILE, watchErrors } from './helpers';
 
 /** Answers "are you sure?" pop-ups with yes. */
@@ -489,6 +491,54 @@ test.describe('Hub Activities', () => {
     await expect(impact.getByRole('dialog')).toContainText('Green Jeddah');
     await impact.getByRole('dialog').getByRole('button', { name: 'Approve' }).click();
     await expect(impact.getByRole('heading', { name: 'Tree planting day' })).toBeVisible();
+  });
+
+  test('the member who created an activity reads its responses, and only theirs', async ({ page }) => {
+    // An activity from Sara's approved proposal, with a registration form and
+    // two answers (sent through the public form, which a local run can't
+    // reach), and one from someone else's.
+    const db = getFirestore(getApps()[0] ?? initializeApp({ projectId: 'demo-jeddah-hub' }));
+    const form = { enabled: true, closed: false, collectName: 'required', collectEmail: 'off', questions: [
+      { id: 'q1', label: 'What do you hope to learn?', type: 'text', required: true },
+      { id: 'q2', label: 'How excited are you?', type: 'rating', required: false },
+    ] };
+    await db.doc('initiatives/signers-workshop').set({
+      type: 'hub_activity', title: 'Budgeting basics', slug: 'budgeting-basics', kind: 'workshop', active: false,
+      proposedBy: PEOPLE.signer.uid, customForm: form, createdAt: new Date(),
+    });
+    await db.doc('initiatives/someone-elses').set({
+      type: 'hub_activity', title: 'Someone else’s talk', slug: 'someone-elses-talk', kind: 'workshop', active: false,
+      proposedBy: PEOPLE.lead.uid, customForm: form, createdAt: new Date(),
+    });
+    const answer = (n: string, a: string, r: string) => ({ activityId: 'signers-workshop', formType: 'registration', submitterName: n, answers: { q1: a, q2: r }, read: false, submittedAt: new Date().toISOString() });
+    await db.doc('activity_responses/resp1').set(answer('Huda', 'Saving for a home', '5'));
+    await db.doc('activity_responses/resp2').set(answer('Omar', 'Investing basics', '4'));
+    await db.doc('activity_responses/resp3').set({ ...answer('Not hers', 'x', '1'), activityId: 'someone-elses' });
+
+    // Taken away again afterwards, so no other test sees them.
+    const cleanup = () => Promise.all(['initiatives/signers-workshop', 'initiatives/someone-elses',
+      'activity_responses/resp1', 'activity_responses/resp2', 'activity_responses/resp3'].map(d => db.doc(d).delete()));
+    try {
+      const errors = watchErrors(page);
+      await signIn(page, PEOPLE.signer);
+      await page.goto('/en/dashboard/shaper/activities');
+      await page.getByRole('button', { name: 'View Responses (2)' }).click();
+      const responses = page.getByRole('dialog');
+      await expect(responses.getByRole('cell', { name: 'Saving for a home' })).toBeVisible();
+      await expect(responses.getByRole('cell', { name: 'Investing basics' })).toBeVisible();
+      await expect(responses).toContainText('★ 4.5');
+      await expect(responses).not.toContainText('Not hers');
+      await responses.getByRole('button', { name: /close/i }).first().click();
+      // Opening them marked them read.
+      await expect(page.getByRole('button', { name: 'View Responses', exact: true })).toBeVisible();
+      await page.reload();
+      await expect(page.getByRole('button', { name: 'View Responses', exact: true })).toBeVisible();
+      // Only Sara's activity has the button; she never sees the other one's.
+      await expect(page.getByRole('button', { name: /View Responses/ })).toHaveCount(1);
+      expect(errors).toEqual([]);
+    } finally {
+      await cleanup();
+    }
   });
 
   test('an unsent proposal survives a reload', async ({ page }) => {

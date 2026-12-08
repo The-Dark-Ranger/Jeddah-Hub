@@ -769,12 +769,20 @@ service cloud.firestore {
     // arrive through /api/activities/respond (server, Admin SDK), which
     // checks reCAPTCHA, rate limits, that the form is open, and every
     // answer against that form's questions. Browsers can't write them
-    // directly, so none of that can be skipped. Curators and impact
-    // officers read them; the only change allowed is marking them read.
+    // directly, so none of that can be skipped. Curators, vice curators and
+    // impact officers read them all; the member whose proposal created an
+    // activity (its `proposedBy`) reads that activity's own, for logging its
+    // impact. The only change allowed is marking them read; only curators
+    // and impact officers delete.
+    function createdActivity(activityId) {
+      return isAnyMember() && activityId is string
+             && get(/databases/$(database)/documents/initiatives/$(activityId)).data.get('proposedBy', '') == request.auth.uid;
+    }
     match /activity_responses/{docId} {
       allow create: if false;
-      allow read, delete: if isCuratorOrImpact();
-      allow update: if isCuratorOrImpact()
+      allow read: if isCuratorOrImpact() || createdActivity(resource.data.activityId);
+      allow delete: if isCuratorOrImpact();
+      allow update: if (isCuratorOrImpact() || createdActivity(resource.data.activityId))
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
     }
 

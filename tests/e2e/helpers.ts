@@ -26,6 +26,10 @@ export const PHOTO_PATH = `/api/media/${PHOTO_ID}`;
  *  or the file EMBED_FILE names, to try a real one locally). */
 export const EMBED_ID = 'EmBdTestPage00000001';
 export const EMBED_ACTIVITY_SLUG = 'interactive-demo';
+/** A whole uploaded site (tests/e2e/fixtures/site: two pages, a script, a
+ *  style sheet, pictures and a data file), served from /api/embed/<id>/…. */
+export const EMBED_SITE_ID = 'EmBdTestSite00000001';
+export const SITE_FIXTURE = 'tests/e2e/fixtures/site';
 
 export const PUBLISHED_POST = {
   title: 'Trees along the corniche',

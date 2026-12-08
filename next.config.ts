@@ -83,8 +83,8 @@ const nextConfig: NextConfig = {
         // API responses carry per-request data and should never be cached
         // by a shared cache, except /api/media and /api/img, which serve
         // immutable photos with their own long-lived Cache-Control, and
-        // /api/embed/<id>, an activity's immutable uploaded page.
-        source: '/api/:path((?!media/|img/|embed/[A-Za-z0-9]{20}$).*)',
+        // /api/embed/<id>[/<file>], an activity's immutable uploaded page or site.
+        source: '/api/:path((?!media/|img/|embed/[A-Za-z0-9]{20}(?:$|/)).*)',
         headers: [
           { key: 'Cache-Control', value: 'no-store' },
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
@@ -101,6 +101,15 @@ const nextConfig: NextConfig = {
         // site (the last matching entry wins, so these replace the strict
         // framing headers above for this path only).
         source: '/api/embed/:id([A-Za-z0-9]{20})',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Content-Security-Policy', value: EMBED_CSP },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
+      {
+        // The other pages and files of an uploaded site, the same way.
+        source: '/api/embed/:id([A-Za-z0-9]{20})/:file*',
         headers: [
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'Content-Security-Policy', value: EMBED_CSP },

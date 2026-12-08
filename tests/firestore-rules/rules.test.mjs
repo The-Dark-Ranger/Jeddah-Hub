@@ -60,6 +60,7 @@ async function seed() {
       proposedBy: 'author', proposedByName: 'Ann Author', status: 'approved', requestedAt: 'x',
     });
     await setDoc(doc(db, 'embeds', 'EmBdEfGhIjKlMnOpQrSt'), { html: '<!doctype html><p>Hi</p>', uploadedBy: 'mate', createdAt: 'x' });
+    await setDoc(doc(db, 'embed_files', 'FiLeEfGhIjKlMnOpQrSt'), { data: 'x', type: 'image/webp', size: 1, uploadedBy: 'mate', createdAt: 'x' });
     await setDoc(doc(db, 'media', 'AbCdEfGhIjKlMnOpQrSt'), { data: 'data:image/jpeg;base64,/9j/', contentType: 'image/jpeg', uploadedBy: 'mate', createdAt: 'x' });
     await setDoc(doc(db, 'role_change_requests', 'pending1'), {
       initiativeId: 'init1', targetUserId: 'mate', fromRole: 'Member', toRole: 'Co-Lead',
@@ -296,6 +297,17 @@ describe('interactive pages (embeds)', () => {
   it('can be deleted by the uploader only (or a curator)', async () => {
     await assertFails(deleteDoc(doc(as('lead'), 'embeds', 'EmBdEfGhIjKlMnOpQrSt')));
     await assertSucceeds(deleteDoc(doc(as('mate'), 'embeds', 'EmBdEfGhIjKlMnOpQrSt')));
+  });
+  it('a site’s files: read one at a time, never listed or written, deleted by the uploader', async () => {
+    await assertSucceeds(getDoc(doc(anon(), 'embed_files', 'FiLeEfGhIjKlMnOpQrSt')));
+    await assertFails(getDocs(collection(anon(), 'embed_files')));
+    await assertFails(getDocs(collection(as('cur'), 'embed_files')));
+    const file = { data: 'x', type: 'text/html', size: 1, createdAt: 'x' };
+    await assertFails(addDoc(collection(as('mate'), 'embed_files'), { ...file, uploadedBy: 'mate' }));
+    await assertFails(addDoc(collection(as('cur'), 'embed_files'), { ...file, uploadedBy: 'cur' }));
+    await assertFails(updateDoc(doc(as('mate'), 'embed_files', 'FiLeEfGhIjKlMnOpQrSt'), { type: 'text/html' }));
+    await assertFails(deleteDoc(doc(as('lead'), 'embed_files', 'FiLeEfGhIjKlMnOpQrSt')));
+    await assertSucceeds(deleteDoc(doc(as('mate'), 'embed_files', 'FiLeEfGhIjKlMnOpQrSt')));
   });
   it('a curator’s activity may only point at the sandboxed route', async () => {
     await assertSucceeds(updateDoc(doc(as('cur'), 'initiatives', 'mine'), { embedUrl: '/api/embed/EmBdEfGhIjKlMnOpQrSt' }));

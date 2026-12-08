@@ -25,3 +25,48 @@ export function isEmbedUrl(value: unknown): value is string {
 /** An uploaded page's largest size in bytes: Firestore keeps a document
  *  under 1 MiB, and this leaves room for the rest of it. */
 export const EMBED_MAX_BYTES = 900_000;
+
+/* ── Whole sites: several pages, scripts, styles and pictures ──────────────
+ * Each file is its own document (`embed_files`), under the same 1 MiB limit,
+ * and the site (`embeds`) lists them by path. It is served from
+ * /api/embed/<id>/<path>, so the pages' relative links (assets/hero.webp,
+ * config.js, rsvp.html) work as they did on the author's computer. */
+
+/** One file's largest size in bytes. */
+export const EMBED_FILE_MAX_BYTES = 900_000;
+/** A whole site's largest size and file count. */
+export const EMBED_SITE_MAX_BYTES = 15_000_000;
+export const EMBED_SITE_MAX_FILES = 120;
+
+/** The kinds of file a site may hold, by extension, and how they're served. */
+export const EMBED_TYPES: Readonly<Record<string, string>> = {
+  html: 'text/html', htm: 'text/html',
+  css: 'text/css', js: 'text/javascript', mjs: 'text/javascript',
+  json: 'application/json', txt: 'text/plain', csv: 'text/csv', xml: 'application/xml',
+  svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
+  gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', ico: 'image/x-icon',
+  woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf',
+  mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4',
+  mp4: 'video/mp4', webm: 'video/webm', pdf: 'application/pdf',
+};
+
+/** The served type for a file path, or null for a kind a site can't hold. */
+export function embedTypeOf(path: string): string | null {
+  const ext = /\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase();
+  return (ext && EMBED_TYPES[ext]) || null;
+}
+
+/** A tidy relative path (forward slashes, no leading slash, no `.` or `..`
+ *  parts, sensible characters), or null when it can't be one. */
+export function cleanEmbedPath(raw: string): string | null {
+  const parts = raw.replace(/\\/g, '/').split('/').filter(p => p && p !== '.');
+  if (!parts.length || parts.some(p => p === '..' || p.length > 120)) return null;
+  const path = parts.join('/');
+  if (path.length > 300 || /[\u0000-\u001f"<>\\|?*#%]/.test(path)) return null;
+  return path;
+}
+
+/** A file document's id, as Firestore makes them. */
+export function isEmbedId(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Za-z0-9]{20}$/.test(value);
+}

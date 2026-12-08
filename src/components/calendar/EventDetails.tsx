@@ -44,11 +44,16 @@ export default function EventDetails({ occ, clashes, onClose, onEdit, onToast }:
   // Replies show once the event's invites have gone out from the hub's Google Calendar.
   const showReplies = access.invitesLive && e.synced && !invite;
   const team = e.people.filter(p => p.role === 'team');
-  const guests = e.people.filter(p => p.role === 'guest');
+  // An "everyone" event invites every member: its list is who said they're going.
+  const invited = e.allMembers ? [...new Set([...access.everyoneIds, ...e.people.map(p => p.userId)])] : e.people.map(p => p.userId);
+  const replyOf = (id: string): CalendarPerson['reply'] => e.replies?.[id] ?? 'none';
+  const guests: CalendarPerson[] = e.allMembers
+    ? invited.filter(id => replyOf(id) === 'yes' && !team.some(p => p.userId === id)).map(id => ({ userId: id, role: 'guest', reply: 'yes' }))
+    : e.people.filter(p => p.role === 'guest');
   // Long lists show the first few, so the actions stay in reach.
   const SHORT_LIST = 5;
   const shownGuests = allAttending ? guests : guests.slice(0, SHORT_LIST);
-  const count = (r: CalendarPerson['reply']) => f.number(e.people.filter(p => p.reply === r).length);
+  const count = (r: CalendarPerson['reply']) => f.number(invited.filter(id => replyOf(id) === r).length);
 
   // One line per other event, naming everyone who is at both.
   const byOther = new Map<string, { other: Occurrence; people: Set<string> }>();
@@ -97,6 +102,7 @@ export default function EventDetails({ occ, clashes, onClose, onEdit, onToast }:
           <li><Icon name="clock" /><span>{when}</span></li>
           {e.weekly && <li><Icon name="repeat" /><span>{t('everyWeek')}</span></li>}
           {f.location(e) && <li><Icon name="pin" /><span>{f.location(e)}</span></li>}
+          {e.allMembers && <li><Icon name="people" /><span>{t('everyoneInvited', { shown: f.number(invited.length) })}</span></li>}
           {!!e.outsideGuests && <li><Icon name="people" /><span>{t('outsideGuests', { count: f.number(e.outsideGuests) })}</span></li>}
         </ul>
         {f.notes(e) && <p className={styles.notes}>{f.notes(e)}</p>}
@@ -111,7 +117,7 @@ export default function EventDetails({ occ, clashes, onClose, onEdit, onToast }:
           <div className={styles.notice} role="note"><Icon name="alert" /><div>{clashLines.map((l, i) => <p key={i}>{l}</p>)}</div></div>
         )}
 
-        {e.people.length > 0 && (
+        {(e.people.length > 0 || e.allMembers) && (
           <p className={styles.summary}>
             {invite ? t('inviteRepliesNote') : !access.invitesLive ? t('invitesSoon') : e.syncFailed ? t('invitesFailed')
               : !e.synced ? t('invitesSending') : t('repliesSummary', { yes: count('yes'), maybe: count('maybe'), no: count('no'), none: count('none') })}
@@ -121,7 +127,7 @@ export default function EventDetails({ occ, clashes, onClose, onEdit, onToast }:
           <div className={styles.section}><h3 className={styles.sectionTitle}>{t('organising')} · {f.number(team.length)}</h3><ul className={styles.people}>{team.map(person)}</ul></div>
         )}
         {guests.length > 0 && (
-          <div className={styles.section}><h3 className={styles.sectionTitle}>{t('attending')} · {f.number(guests.length)}</h3><ul className={styles.people}>{shownGuests.map(person)}</ul>
+          <div className={styles.section}><h3 className={styles.sectionTitle}>{e.allMembers ? t('going') : t('attending')} · {f.number(guests.length)}</h3><ul className={styles.people}>{shownGuests.map(person)}</ul>
             {guests.length > shownGuests.length && (
               <button type="button" className={styles.link} onClick={() => setAllAttending(true)}>{t('showAllPeople', { shown: f.number(guests.length) })}</button>
             )}</div>

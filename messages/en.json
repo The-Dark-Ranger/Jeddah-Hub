@@ -1465,6 +1465,24 @@
       "no_access": "Calendar access wasn't allowed. Try again and tick the calendar box.",
       "cancelled": "Linking cancelled.",
       "failed": "Couldn't link Google Calendar. Try again in a moment."
-    }
+    },
+    "list": "List",
+    "upcoming": "Upcoming",
+    "showMore": "Show more",
+    "jumpToDate": "Go to a date",
+    "newTag": "New",
+    "newSince": "{count, plural, one {{shown} new event since your last visit} other {{shown} new events since your last visit}}",
+    "newCount": "{shown} new",
+    "newHeading": "New since your last visit",
+    "now": "Now",
+    "addOnDay": "Add event on {date}",
+    "savedOn": "Saved · {date}",
+    "inviteEveryone": "Invite everyone in the hub",
+    "inviteEveryoneHint": "All {shown} members get a calendar invite by email and can add it to their calendar in one tap. Alumni aren’t included.",
+    "everyoneInvited": "Everyone in the hub is invited ({shown})",
+    "going": "Going",
+    "nothingUpcoming": "Nothing coming up in the next {shown} days.",
+    "keyboardHint": "Keys: ← → move · T today · N new event · W / M / L views",
+    "swipeHint": "Swipe to change week"
   }
 }

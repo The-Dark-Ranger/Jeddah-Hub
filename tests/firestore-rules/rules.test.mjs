@@ -791,5 +791,29 @@ describe('calendar events', () => {
     await assertFails(put(as('author'), 'e', ev('author', { kind: 'party' })));
     await assertFails(put(as('author'), 'f', ev('author', { secret: true })));
     await assertFails(put(as('author'), 'g', ev('author', { initiativeId: 'init1' })));
+    await assertFails(put(as('cur'), 'h', ev('cur', { allMembers: 'yes' })));
+  });
+
+  it('only managers invite every member at once; others’ edits leave it as it was', async () => {
+    await assertSucceeds(put(as('cur'), 'a', ev('cur', { allMembers: true })));
+    await assertSucceeds(put(as('impact'), 'b', ev('impact', { allMembers: true })));
+    await assertFails(put(as('author'), 'c', ev('author', { allMembers: true })));
+    await assertSucceeds(put(as('author'), 'd', ev('author', { allMembers: false })));
+    // A lead editing a manager's "everyone" event of their initiative keeps it; switching it on or off is for managers.
+    await stored('all', ev('cur', { kind: 'initiative', initiativeId: 'init1', allMembers: true }));
+    await assertSucceeds(updateDoc(doc(as('lead'), 'calendar_events', 'all'), { title: 'Renamed' }));
+    await assertFails(updateDoc(doc(as('lead'), 'calendar_events', 'all'), { allMembers: false }));
+    await assertFails(updateDoc(doc(as('author'), 'calendar_events', 'd'), { allMembers: true }));
+    await assertSucceeds(updateDoc(doc(as('cur'), 'calendar_events', 'all'), { allMembers: false }));
+  });
+
+  it('calendar_seen: each member keeps only their own “last looked” time', async () => {
+    await assertSucceeds(setDoc(doc(as('mate'), 'calendar_seen', 'mate'), { at: serverTimestamp() }));
+    await assertSucceeds(getDoc(doc(as('mate'), 'calendar_seen', 'mate')));
+    await assertFails(getDoc(doc(as('cur'), 'calendar_seen', 'mate')));
+    await assertFails(setDoc(doc(as('cur'), 'calendar_seen', 'mate'), { at: serverTimestamp() }));
+    await assertFails(setDoc(doc(as('mate'), 'calendar_seen', 'mate'), { at: new Date('2020-01-01') }));
+    await assertFails(setDoc(doc(as('mate'), 'calendar_seen', 'mate'), { at: serverTimestamp(), extra: 1 }));
+    await assertFails(setDoc(doc(as('norole'), 'calendar_seen', 'norole'), { at: serverTimestamp() }));
   });
 });

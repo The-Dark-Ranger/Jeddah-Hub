@@ -24,8 +24,18 @@ test.describe.configure({ mode: 'serial' });
 async function openCalendar(page: Page) {
   await page.goto(CALENDAR);
   await expect(page.getByRole('heading', { name: 'Calendar', level: 1 })).toBeVisible();
-  await expect(page.getByText('Loading events…')).toHaveCount(0);
+  await expect(page.getByRole('status', { name: 'Loading events…' })).toHaveCount(0);
 }
+
+/** A date `n` days from today in Jeddah. */
+const inDays = (n: number) => {
+  const d = new Date(`${today}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+/** "December 2026": the month heading the calendar shows for a date. */
+const monthTitle = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const ALL_MEMBERS = Object.values(PEOPLE).map(p => p.email).sort();
 
 /** The calendar checks everything with Google at most every 10 minutes; a test can't wait that long. */
 async function checkWithGoogleNow(page: Page) {
@@ -230,6 +240,114 @@ test('when the hub removes the site’s access, curators are asked to link again
   const retreat = (await googleState()).events.find(e => e.summary === 'Hub retreat planning');
   expect(retreat?.start).toEqual({ date: today });
   expect(retreat?.attendees.map(a => a.email)).toEqual([PEOPLE.vice.email]);
+  expect(errors).toEqual([]);
+});
+
+test('saving moves the calendar to the event’s date, and a changed date moves it and its invite again', async ({ page }) => {
+  const errors = watchErrors(page);
+  await signIn(page, PEOPLE.curator);
+  await openCalendar(page);
+  const later = inDays(40);
+  await page.getByRole('button', { name: 'Add event' }).first().click();
+  await dialog(page).locator('#cal-title').fill('Retreat weekend');
+  await dialog(page).getByRole('button', { name: /^Hub/ }).click();
+  await dialog(page).locator('#cal-start').fill(later);
+  await dialog(page).getByRole('checkbox', { name: 'All day' }).check();
+  await pick(page, PEOPLE.lead.name, 'Attending');
+  await dialog(page).getByRole('button', { name: 'Add event' }).click();
+  // The calendar is now on that month, with the event in view.
+  await expect(page.getByRole('button', { name: new RegExp(monthTitle(later)) })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Retreat weekend/ }).first()).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`date=${later}`));
+
+  // Moved earlier: the calendar follows, and the invite gets the new date.
+  const sooner = inDays(3);
+  await page.getByRole('button', { name: /Retreat weekend/ }).first().click();
+  await dialog(page).getByRole('button', { name: 'Edit' }).click();
+  await dialog(page).locator('#cal-start').fill(sooner);
+  await dialog(page).getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('button', { name: new RegExp(monthTitle(sooner)) })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Retreat weekend/ }).first()).toBeVisible();
+  await expect.poll(async () => (await googleState()).events.find(e => e.summary === 'Retreat weekend')?.start).toEqual({ date: sooner });
+  expect(errors).toEqual([]);
+});
+
+test('“Invite everyone” sends the invite to every current member, and their replies come back', async ({ page }) => {
+  const errors = watchErrors(page);
+  await signIn(page, PEOPLE.curator);
+  await openCalendar(page);
+  await page.getByRole('button', { name: 'Add event' }).first().click();
+  await dialog(page).locator('#cal-title').fill('Hub assembly');
+  await dialog(page).getByRole('button', { name: /^Hub/ }).click();
+  await dialog(page).locator('#cal-start').fill(inDays(5));
+  await dialog(page).locator('#cal-from').fill('19:00');
+  await dialog(page).getByRole('checkbox', { name: 'Invite everyone in the hub' }).check();
+  await expect(dialog(page).getByText(`All ${ALL_MEMBERS.length} members get a calendar invite`)).toBeVisible();
+  await expect(dialog(page).getByText(`Saving will email a calendar invite to ${ALL_MEMBERS.length - 1} people.`)).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Add event' }).click();
+  await expect.poll(async () => (await googleState()).events.find(e => e.summary === 'Hub assembly')?.attendees.map(a => a.email).sort())
+    .toEqual(ALL_MEMBERS);
+
+  await googleReply(PEOPLE.signer.email, 'accepted');
+  await googleReply(PEOPLE.newcomer.email, 'declined');
+  await checkWithGoogleNow(page);
+  await page.getByRole('button', { name: /Hub assembly/ }).first().click();
+  await expect(dialog(page).getByText(`Everyone in the hub is invited (${ALL_MEMBERS.length})`)).toBeVisible();
+  await expect(dialog(page).getByText(`1 going · 0 maybe · 1 not going · ${ALL_MEMBERS.length - 2} no reply`)).toBeVisible();
+  await expect(dialog(page).getByRole('listitem').filter({ hasText: PEOPLE.signer.name })).toContainText('Going');
+  expect(errors).toEqual([]);
+});
+
+test('members see what’s new since their last visit, on the calendar and the navbar, until they’ve looked', async ({ page }) => {
+  const errors = watchErrors(page);
+  await signIn(page, PEOPLE.shaper);
+  // The badge counts what was added since this member last looked (on another browser, in an earlier test).
+  const badge = page.getByRole('button', { name: /This week's events: .* · \d+ new/ });
+  await expect(badge).toBeVisible();
+  await badge.click();
+  await expect(dialog(page).getByText('New since your last visit')).toBeVisible();
+  await expect(dialog(page).getByRole('button', { name: /Hub assembly/ }).first()).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('button', { name: /This week's events: .* new/ })).toHaveCount(0);
+
+  // The calendar marks them for this visit too, and opens one from the list.
+  await db.doc(`calendar_seen/${PEOPLE.shaper.uid}`).set({ at: new Date(Date.now() - 3_600_000) });
+  await openCalendar(page);
+  await expect(page.getByText(/new events? since your last visit/)).toBeVisible();
+  await page.locator('[role="status"] button', { hasText: 'Hub assembly' }).click();
+  await expect(dialog(page).getByRole('heading', { name: 'Hub assembly' })).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Close' }).click();
+  // Looked at: gone next time.
+  await openCalendar(page);
+  await expect(page.getByText(/new events? since your last visit/)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('the link in an invite opens that event; keys and the List view get around', async ({ page }) => {
+  const errors = watchErrors(page);
+  await signIn(page, PEOPLE.lead);
+  const assembly = (await googleState()).events.find(e => e.summary === 'Hub assembly') as unknown as { description: string };
+  const link = new URL(assembly.description.match(/https?:\/\/\S+/)![0]);
+  await page.goto(`${link.pathname}${link.search}`);
+  await expect(dialog(page).getByRole('heading', { name: 'Hub assembly' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toHaveCount(0);
+
+  await openCalendar(page);
+  const thisMonth = monthTitle(today);
+  await expect(page.getByRole('button', { name: new RegExp(thisMonth) })).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  const [y, m] = today.split('-').map(Number);
+  await expect(page.getByRole('button', { name: new RegExp(monthTitle(new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10))) })).toBeVisible();
+  await page.keyboard.press('t');
+  await expect(page.getByRole('button', { name: new RegExp(thisMonth) })).toBeVisible();
+  await page.keyboard.press('l');
+  await expect(page.getByRole('button', { name: 'List', pressed: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Hub assembly/ }).first()).toBeVisible();
+  // Remembered next time.
+  await openCalendar(page);
+  await expect(page.getByRole('button', { name: 'List', pressed: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Month', exact: true }).click();
   expect(errors).toEqual([]);
 });
 

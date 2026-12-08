@@ -969,7 +969,8 @@ service cloud.firestore {
     //     any event of their initiatives.
     // Authors edit and delete their own events. createdBy is always the
     // author's own uid and never changes. Members invite at most 15 other
-    // people per event. `replies` (Yes / No / Maybe from the calendar
+    // people per event; only managers invite every member at once
+    // (`allMembers`, which an edit by anyone else leaves as it was). `replies` (Yes / No / Maybe from the calendar
     // invites) and `google` (how the event stands in the hub's Google
     // Calendar) are written only by the server, never from the browser.
     // Deleting is two steps: whoever may edit an event marks it
@@ -995,7 +996,8 @@ service cloud.firestore {
       return d.keys().hasOnly(['title', 'kind', 'initiativeId', 'startDate', 'endDate', 'startTime', 'endTime',
                                'weekly', 'repeatUntil', 'skipDates', 'location', 'notes', 'people',
                                'outsideGuests', 'createdBy', 'createdAt', 'updatedAt', 'replies',
-                               'google', 'deleted'])
+                               'google', 'deleted', 'allMembers'])
+             && (!('allMembers' in d) || d.allMembers is bool)
              && d.title is string && d.title.size() > 0 && d.title.size() <= 140
              && d.kind in ['initiative', 'hub', 'external', 'deadline']
              && (d.kind != 'initiative' || (d.get('initiativeId', '') is string && d.get('initiativeId', '') != ''))
@@ -1040,6 +1042,7 @@ service cloud.firestore {
       return member && calendarEventOk(d)
              && d.createdBy == request.auth.uid
              && !('replies' in d) && !('google' in d) && !('deleted' in d)
+             && (manager || d.get('allMembers', false) != true)
              && calendarMayWrite(d, manager, member) && calendarPeopleOk(d, manager);
     }
     // An edit: everything a new event must pass, and the server's fields untouched.
@@ -1048,6 +1051,7 @@ service cloud.firestore {
              && after.createdBy == before.createdBy
              && after.get('replies', null) == before.get('replies', null)
              && after.get('google', null) == before.get('google', null)
+             && (manager || after.get('allMembers', false) == before.get('allMembers', false))
              && calendarMayWrite(after, manager, member) && calendarPeopleOk(after, manager);
     }
     // Marking it deleted, and changing nothing else.
@@ -1074,6 +1078,15 @@ service cloud.firestore {
     match /calendar_settings/{docId} {
       allow read: if isAnyMember();
       allow write: if false;
+    }
+    // When each member last looked at the calendar, so events added since
+    // show as new on any of their devices. Only theirs, and only the time.
+    match /calendar_seen/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isAnyMember()
+                            && request.resource.data.keys().hasOnly(['at'])
+                            && request.resource.data.at == request.time;
+      allow delete: if false;
     }
   }
 }

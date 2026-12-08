@@ -513,6 +513,8 @@ first (see [DEVELOPMENT.md](DEVELOPMENT.md#security-rules)).
 | `role_assignments` | Pending roles, keyed by email | The invitee, curators, impact officers |
 | `blogs` | News posts | Everyone if published, otherwise the author and reviewers |
 | `media` | Uploaded photos, written only by `POST /api/media` (a real JPEG under 1 MB, a daily limit per member) and served by `/api/media/<id>` | Everyone, one photo at a time by its id; nobody can list them |
+| `calendar_events` | The hub calendar's events (Dashboard > Calendar), copied by the server into the hub's Google Calendar, which emails the invites ([`calendarGoogle.ts`](../src/lib/calendarGoogle.ts)); `replies` and `google` are written only by the server | Every member |
+| `calendar_seen` | When each member last looked at the calendar, so newer events show as New on any of their devices | Only that member |
 | `embeds` | Hub Activities' interactive pages (HTML files), written only by `POST /api/embed` (under 900 KB, a daily limit per member) and served by `/api/embed/<id>` inside a sandbox ([`embedPolicy.ts`](../src/lib/embedPolicy.ts)) that cuts them off from the site | Everyone, one page at a time by its id; nobody can list them |
 | `activity_responses` | Registration and after-event answers (`formType`), written only by the server after its checks | Curators, impact officers |
 | `rate_limits` | Server-side counters for sign-in, the public forms, admin actions and email (hashed keys) | Nobody (server only) |

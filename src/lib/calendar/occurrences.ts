@@ -126,3 +126,18 @@ export function uniqueClashes(clashes: Clash[]): Clash[] {
     return seen.has(k) ? false : (seen.add(k), true);
   });
 }
+
+/** Minutes past midnight in Jeddah right now. */
+export function hubNowMinutes(): number {
+  const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: HUB_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .format(new Date()).split(':').map(Number);
+  return h * 60 + m;
+}
+
+/** On now: a timed event today whose time has started and not ended (90 minutes when no end is set). */
+export function isHappeningNow(o: Occurrence, today: string, nowMinutes: number): boolean {
+  if (o.date !== today || o.endDate !== today || !o.event.startTime || o.event.kind === 'deadline') return false;
+  const start = minutes(o.event.startTime)!;
+  const end = minutes(o.event.endTime) ?? start + 90;
+  return start <= nowMinutes && nowMinutes < end;
+}

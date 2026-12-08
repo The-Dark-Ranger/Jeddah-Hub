@@ -95,6 +95,10 @@ publish them now: `npm run deploy:rules`.
 - **Limits:** Google allows a Gmail account to send invites to a few
   hundred people a day, which is far more than the hub needs. Members can
   invite at most 15 people per event; leads (for their initiatives) and
-  curators have no limit.
+  curators have no limit. Curators, vice curators and impact officers can
+  also tick **Invite everyone in the hub**, which invites every current
+  member (not alumni): with 50 members, that's 50 invites, and every edit
+  to that event emails all of them again.
+- **The link in each invite** opens that event on the site's Calendar.
 - **How it works**, for whoever maintains the site: see
   `src/lib/calendarGoogle.ts`.

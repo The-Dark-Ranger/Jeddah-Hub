@@ -10,16 +10,17 @@
  * the hub's Google Calendar, which sends the invites (lib/calendarGoogle.ts). */
 import { useEffect, useSyncExternalStore } from 'react';
 import {
-  arrayUnion, collection, doc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where,
+  arrayUnion, collection, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where,
   type DocumentData, type Unsubscribe,
 } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
 import { memberId, type MemberEntry } from '@/lib/types';
+import { isEveryoneRole } from './everyone';
 import { addDays, hubToday } from './occurrences';
 import type { CalendarEvent, CalendarKind, InviteReply } from './types';
 
-export interface DirectoryPerson { name: string; nameAr?: string; hidden?: boolean }
+export interface DirectoryPerson { name: string; nameAr?: string; hidden?: boolean; /** Invited to "everyone" events. */ everyone?: boolean }
 export interface DirectoryInitiative { title: string; titleAr?: string; team: string[]; leads: string[]; archived: boolean }
 
 /** Whether the hub's Google Calendar is linked (calendar_settings/google). */
@@ -31,12 +32,16 @@ interface State {
   events: CalendarEvent[];
   people: Record<string, DirectoryPerson>;
   initiatives: Record<string, DirectoryInitiative>;
+  /** When this member last looked at the calendar (ms): newer events count as new. */
+  seenAt: number | null;
+  /** The same, as it was when the calendar loaded, so "New" tags stay put while it's open. */
+  newSince: number | null;
 }
 
 /** How far back the calendar reads: past events older than this aren't shown. */
 const HISTORY_DAYS = 180;
 
-const EMPTY: State = { status: 'idle', google: { connected: false }, events: [], people: {}, initiatives: {} };
+const EMPTY: State = { status: 'idle', google: { connected: false }, events: [], people: {}, initiatives: {}, seenAt: null, newSince: null };
 let state: State = EMPTY;
 let stopEvents: Unsubscribe | null = null;
 let stopGoogle: Unsubscribe | null = null;
@@ -52,6 +57,7 @@ const REPLIES: InviteReply[] = ['yes', 'no', 'maybe'];
 /** A stored calendar_events document as the screens use it. */
 function toEvent(id: string, d: DocumentData): CalendarEvent {
   const replies: Record<string, string> = d.replies ?? {};
+  const known = Object.fromEntries(Object.entries(replies).filter(([, r]) => REPLIES.includes(r as InviteReply))) as Record<string, InviteReply>;
   return {
     id,
     title: d.title ?? '',
@@ -76,19 +82,33 @@ function toEvent(id: string, d: DocumentData): CalendarEvent {
     outsideGuests: typeof d.outsideGuests === 'number' ? d.outsideGuests : undefined,
     source: 'site',
     createdBy: d.createdBy,
+    allMembers: d.allMembers === true,
+    replies: known,
+    createdAt: typeof d.createdAt?.toMillis === 'function' ? d.createdAt.toMillis() : undefined,
   };
 }
 
+/** When this member last looked at the calendar, on any device (calendar_seen/{uid}).
+ *  The first time ever, from now: nothing counts as new yet. */
+async function readSeen(uid: string): Promise<number> {
+  const snap = await getDoc(doc(db, 'calendar_seen', uid)).catch(() => null);
+  const at = snap?.get('at');
+  if (typeof at?.toMillis === 'function') return at.toMillis();
+  void setDoc(doc(db, 'calendar_seen', uid), { at: serverTimestamp() }).catch(() => {});
+  return Date.now();
+}
+
 /** Reads the names once and starts listening to the events. */
-async function start() {
+async function start(uid: string) {
   if (state.status === 'loading' || state.status === 'ready') return;
   set({ status: 'loading' });
   try {
-    const [profiles, inits] = await Promise.all([getDocs(collection(db, 'public_profiles')), getDocs(collection(db, 'initiatives'))]);
+    const [profiles, inits, seenAt] = await Promise.all([getDocs(collection(db, 'public_profiles')), getDocs(collection(db, 'initiatives')), readSeen(uid)]);
+    set({ seenAt, newSince: seenAt });
     const people: State['people'] = {};
     profiles.forEach(p => {
       const d = p.data();
-      people[p.id] = { name: d.displayName || '', nameAr: d.displayNameAr || undefined, hidden: d.hidden === true };
+      people[p.id] = { name: d.displayName || '', nameAr: d.displayNameAr || undefined, hidden: d.hidden === true, everyone: isEveryoneRole(d.role) };
     });
     const initiatives: State['initiatives'] = {};
     inits.forEach(i => {
@@ -139,7 +159,7 @@ export function useCalendarStore(): State {
   const { user } = useAuth();
   const uid = user?.uid;
   useEffect(() => {
-    if (uid) start(); else if (state.status !== 'idle') stop();
+    if (uid) start(uid); else if (state.status !== 'idle') stop();
   }, [uid]);
   return useSyncExternalStore(subscribe, () => state, () => EMPTY);
 }
@@ -158,6 +178,7 @@ function clean(e: CalendarEvent, uid: string): DocumentData {
   if (e.location) out.location = e.location;
   if (e.notes) out.notes = e.notes;
   if (e.outsideGuests !== undefined) out.outsideGuests = e.outsideGuests;
+  out.allMembers = !!e.allMembers; // written either way, so switching it off on an edit sticks
   return out;
 }
 
@@ -193,6 +214,11 @@ export const calendarActions = {
   async skipWeek(id: string, date: string) {
     await updateDoc(doc(db, 'calendar_events', id), { skipDates: arrayUnion(date), updatedAt: serverTimestamp() });
     void sync(id);
+  },
+  /** The member has seen the calendar now: what's there stops counting as new (on every device). */
+  markSeen(uid: string) {
+    set({ seenAt: Date.now() });
+    void setDoc(doc(db, 'calendar_seen', uid), { at: serverTimestamp() }).catch(() => {});
   },
   /** Curators: Google's sign-in page for linking the hub's account. */
   async linkGoogle(locale: string): Promise<string | null> {

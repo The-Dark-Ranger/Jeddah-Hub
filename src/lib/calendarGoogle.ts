@@ -20,6 +20,7 @@ import { FieldValue, getFirestore, type DocumentSnapshot, type Firestore } from 
 import { adminApp } from './firebaseAdmin';
 import { USE_EMULATORS } from './emulators';
 import { SITE_URL } from './seo';
+import { isEveryoneRole } from './calendar/everyone';
 
 const CLIENT_ID = process.env.GOOGLE_OAUTH_CLIENT_ID ?? '';
 const CLIENT_SECRET = process.env.GOOGLE_OAUTH_CLIENT_SECRET ?? '';
@@ -165,6 +166,7 @@ function plusMinutes(date: string, time: string, minutes: number) {
 type EventData = Record<string, unknown> & {
   title: string; kind: string; startDate: string; endDate: string; startTime?: string; endTime?: string;
   weekly?: boolean; repeatUntil?: string | null; skipDates?: string[]; location?: string; notes?: string;
+  allMembers?: boolean;
 };
 
 /** The calendar event as Google wants it, with the guests' email addresses. */
@@ -189,7 +191,8 @@ export function googleEvent(id: string, d: EventData, emails: string[]) {
     id: googleId(id),
     summary: d.kind === 'deadline' ? `Due: ${d.title}` : d.title,
     location: d.location || undefined,
-    description: [d.notes, `Jeddah Hub calendar: ${SITE_URL}/en/dashboard/shaper/calendar`].filter(Boolean).join('\n\n'),
+    // The link opens this event on the site's calendar.
+    description: [d.notes, `Jeddah Hub calendar: ${SITE_URL}/en/dashboard/shaper/calendar?event=${encodeURIComponent(id)}&date=${d.startDate}`].filter(Boolean).join('\n\n'),
     start, end,
     recurrence: recurrence.length ? recurrence : undefined,
     attendees: emails.map(email => ({ email })),
@@ -200,29 +203,40 @@ export function googleEvent(id: string, d: EventData, emails: string[]) {
 
 const hashOf = (x: unknown) => createHash('sha256').update(JSON.stringify(x)).digest('base64url').slice(0, 22);
 
-/** Members' email addresses by uid: those given, or everyone (one read of
- *  the members list per sweep instead of one per guest per event). */
-async function emailBook(store: Firestore, uids?: string[]): Promise<Map<string, string>> {
+/** Members' email addresses by uid, and who counts as "everyone": those
+ *  given, or all members (one read of the members list per sweep instead of
+ *  one per guest per event). */
+interface Book { emails: Map<string, string>; everyone: string[] }
+async function emailBook(store: Firestore, uids?: string[]): Promise<Book> {
   const docs = uids
     ? (uids.length ? await store.getAll(...uids.map(u => store.doc(`users/${u}`))) : [])
-    : (await store.collection('users').select('email').get()).docs;
-  const book = new Map<string, string>();
+    : (await store.collection('users').select('email', 'role').get()).docs;
+  const emails = new Map<string, string>();
+  const everyone: string[] = [];
   for (const u of docs) {
     const email = String(u.get('email') ?? '').trim().toLowerCase();
-    if (email.includes('@') && email !== HUB_ACCOUNT) book.set(u.id, email);
+    if (!email.includes('@') || email === HUB_ACCOUNT) continue;
+    emails.set(u.id, email);
+    if (!uids && isEveryoneRole(u.get('role'))) everyone.push(u.id);
   }
-  return book;
+  return { emails, everyone };
 }
+
+/** The book one event needs: an "everyone" event needs all members. */
+const bookFor = (store: Firestore, d: EventData) => emailBook(store, d.allMembers === true ? undefined : peopleOf(d));
 
 const peopleOf = (d: EventData) =>
   [...new Set(((d.people ?? []) as { userId?: unknown }[]).map(p => p.userId).filter((u): u is string => typeof u === 'string' && !!u))];
 
+/** Everyone the event invites: its people, and every member for an "everyone" event. */
+const invitedOf = (d: EventData, book: Book) => [...new Set([...peopleOf(d), ...(d.allMembers === true ? book.everyone : [])])];
+
 /** The event's guests' email addresses. */
-const guestEmails = (d: EventData, book: Map<string, string>) =>
-  peopleOf(d).map(u => book.get(u)).filter((e): e is string => !!e);
+const guestEmails = (d: EventData, book: Book) =>
+  invitedOf(d, book).map(u => book.emails.get(u)).filter((e): e is string => !!e);
 
 /** What would be sent to Google for this event, and its fingerprint. */
-function planned(snap: DocumentSnapshot, book: Map<string, string>) {
+function planned(snap: DocumentSnapshot, book: Book) {
   const body = googleEvent(snap.id, snap.data() as EventData, guestEmails(snap.data() as EventData, book));
   return { body, hash: hashOf(body) };
 }
@@ -230,7 +244,7 @@ function planned(snap: DocumentSnapshot, book: Map<string, string>) {
 /** Brings one event's Google copy in line with the database: creates,
  *  updates or cancels it (Google emails the guests each time), and removes
  *  an event marked deleted. Does nothing when nothing changed. */
-async function syncEvent(token: string | null, snap: DocumentSnapshot, book: Map<string, string>) {
+async function syncEvent(token: string | null, snap: DocumentSnapshot, book: Book) {
   const d = snap.data() as EventData | undefined;
   if (!d) return;
   const synced = d.google as { hash?: string } | undefined;
@@ -264,7 +278,7 @@ async function syncEvent(token: string | null, snap: DocumentSnapshot, book: Map
 const REPLY: Record<string, string> = { accepted: 'yes', declined: 'no', tentative: 'maybe' };
 
 /** Reads every upcoming event's guest replies from Google into `replies`. */
-async function pullReplies(token: string, docs: DocumentSnapshot[], book: Map<string, string>) {
+async function pullReplies(token: string, docs: DocumentSnapshot[], book: Book) {
   const byId = new Map(docs.filter(s => (s.get('google') as { hash?: string } | undefined)?.hash).map(s => [s.id, s]));
   if (!byId.size) return;
   const timeMin = new Date(Date.now() - 2 * 86_400_000).toISOString();
@@ -276,7 +290,7 @@ async function pullReplies(token: string, docs: DocumentSnapshot[], book: Map<st
     for (const item of list.items ?? []) {
       const snap = byId.get(item.extendedProperties?.private?.jeddahHubId);
       if (!snap) continue;
-      const uidOf = new Map(peopleOf(snap.data() as EventData).filter(u => book.has(u)).map(u => [book.get(u)!, u]));
+      const uidOf = new Map(invitedOf(snap.data() as EventData, book).filter(u => book.emails.has(u)).map(u => [book.emails.get(u)!, u]));
       const replies: Record<string, string> = {};
       for (const a of item.attendees ?? []) {
         const uid = uidOf.get(String(a.email ?? '').toLowerCase());
@@ -313,7 +327,7 @@ export async function syncCalendar(id?: string, { force = false } = {}): Promise
   const events = store.collection('calendar_events');
   if (id) {
     const snap = await events.doc(id).get();
-    if (snap.exists) await syncEvent(token, snap, await emailBook(store, peopleOf(snap.data() as EventData)));
+    if (snap.exists) await syncEvent(token, snap, await bookFor(store, snap.data() as EventData));
   }
 
   // One sweep per few minutes across all servers: claim it in the database.

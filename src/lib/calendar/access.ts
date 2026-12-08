@@ -5,7 +5,7 @@
  * Initiative leads also edit all their initiatives' events and add deadlines
  * for them; curators, vice curators and impact officers manage everything.
  * Members can invite up to MEMBER_INVITE_LIMIT people per event, so one event
- * can't use up the day's emails. This only decides what the screens offer:
+ * can't use up the day's emails; managers can also invite everyone at once. This only decides what the screens offer:
  * firestore.rules (calendar_events) enforces the same thing on every save. */
 import { useAuth } from '@/context/AuthContext';
 import { normalizeRole } from '@/lib/role';
@@ -19,7 +19,7 @@ export type CalendarRole = 'curator' | 'lead' | 'member';
 
 export function useCalendarAccess() {
   const { user } = useAuth();
-  const { initiatives, google } = useCalendarStore();
+  const { initiatives, google, people } = useCalendarStore();
   const uid = user?.uid ?? '';
   const realRole = normalizeRole(user?.role);
   const manager = MANAGERS.includes(realRole);
@@ -35,6 +35,10 @@ export function useCalendarAccess() {
     invitesLive: google.connected,
     /** Curators and vice curators link the hub's Google account. */
     canLinkGoogle: realRole === 'curator' || realRole === 'vice_curator',
+    /** Curators, vice curators and impact officers can invite every member at once. */
+    canInviteEveryone: manager,
+    /** The members an "everyone" event invites (current members, not alumni). */
+    everyoneIds: Object.keys(people).filter(id => people[id].everyone),
     /** Kinds this person can create. Deadlines are for leads and managers. */
     kinds: (role === 'member' ? ['initiative', 'hub', 'external'] : ['initiative', 'hub', 'external', 'deadline']) as CalendarKind[],
     /** Initiatives this person can put events on: all for managers, otherwise the ones they're on. */

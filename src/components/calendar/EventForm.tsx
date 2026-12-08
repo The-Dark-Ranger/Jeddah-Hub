@@ -21,7 +21,8 @@ interface Props {
   editing: CalendarEvent | null;
   defaultDate: string;
   onClose: () => void;
-  onSaved: (message: string) => void;
+  /** Saved: the calendar then moves to the event's date. */
+  onSaved: (message: string, event: CalendarEvent) => void;
 }
 
 type Role = CalendarPerson['role'];
@@ -51,6 +52,7 @@ export default function EventForm({ editing, defaultDate, onClose, onSaved }: Pr
   const [notes, setNotes] = useState(editing ? f.notes(editing) : '');
   const [people, setPeople] = useState<Record<string, Role>>(() => Object.fromEntries((editing?.people ?? []).map(p => [p.userId, p.role])));
   const [guests, setGuests] = useState(editing?.outsideGuests ? String(editing.outsideGuests) : '');
+  const [everyone, setEveryone] = useState(!!editing?.allMembers);
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -82,6 +84,8 @@ export default function EventForm({ editing, defaultDate, onClose, onSaved }: Pr
     outsideGuests: guests ? Math.max(0, parseInt(guests, 10) || 0) : undefined,
     source: 'site',
     createdBy: editing?.createdBy ?? me,
+    // Only managers switch it; anyone else's edit keeps it as it was (as the rules require).
+    allMembers: access.canInviteEveryone ? kind !== 'deadline' && everyone : !!editing?.allMembers,
   };
 
   // Who is already booked then (the next eight weeks, for a weekly event).
@@ -113,9 +117,10 @@ export default function EventForm({ editing, defaultDate, onClose, onSaved }: Pr
   const picked = Object.keys(people);
   const list = q ? allIds.filter(id => directory[id].name.toLowerCase().includes(q) || !!directory[id].nameAr?.includes(q)) : picked;
 
-  // Everyone picked except the person adding the event gets an invite.
-  const inviteLimit = access.inviteLimit(draft.initiativeId);
-  const inviteCount = (p: Record<string, Role>) => Object.keys(p).filter(id => id !== me).length;
+  // Everyone picked except the person adding the event gets an invite (every member, for an "everyone" event).
+  const inviteLimit = draft.allMembers ? null : access.inviteLimit(draft.initiativeId);
+  const inviteCount = (p: Record<string, Role>) =>
+    new Set([...Object.keys(p), ...(draft.allMembers ? access.everyoneIds : [])].filter(id => id !== me)).size;
   const overLimit = (p: Record<string, Role>) => inviteLimit !== null && inviteCount(p) > inviteLimit;
 
   function toggle(id: string, role: Role) {
@@ -150,7 +155,7 @@ export default function EventForm({ editing, defaultDate, onClose, onSaved }: Pr
     setError('');
     try {
       await calendarActions.save(draft, me, !editing);
-      onSaved(t('saved'));
+      onSaved(t('saved'), draft);
     } catch {
       setError(t('errSave'));
       setBusySaving(false);
@@ -224,6 +229,8 @@ export default function EventForm({ editing, defaultDate, onClose, onSaved }: Pr
               setStartDate(v);
               setEndDate(v && span ? addDays(v, span) : v);
             }} />
+            {/* The weekday, so a changed date is easy to check. */}
+            {startDate && <span className={styles.dateNote}>{f.dayLong(startDate)}{weekly && !multiDay ? ` · ${t('everyWeek')}` : ''}</span>}
           </div>
           {multiDay && (
             <div className={styles.field}>
@@ -279,6 +286,16 @@ export default function EventForm({ editing, defaultDate, onClose, onSaved }: Pr
           <label htmlFor="cal-notes">{t('fieldNotes')}</label>
           <textarea id="cal-notes" value={notes} onChange={e => setNotes(e.target.value)} />
         </div>
+
+        {kind !== 'deadline' && access.canInviteEveryone && (
+          <div className={styles.everyone}>
+            <label className={styles.toggle}>
+              <span><Icon name="people" size={16} /> {t('inviteEveryone')}</span>
+              <input type="checkbox" checked={everyone} onChange={e => { setEveryone(e.target.checked); setError(''); }} />
+            </label>
+            {everyone && <p className={styles.small}>{t('inviteEveryoneHint', { shown: f.number(access.everyoneIds.length) })}</p>}
+          </div>
+        )}
 
         {kind !== 'deadline' && (
           <div>

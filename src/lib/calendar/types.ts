@@ -59,6 +59,12 @@ export interface CalendarEvent {
   organizerNameAr?: string;
   /** Hub Activity slug, for the link to its public page. */
   activitySlug?: string;
+  /** Every active member is invited (see everyone.ts), not only `people`. */
+  allMembers?: boolean;
+  /** Everyone's replies by member, including members invited through `allMembers`. */
+  replies?: Record<string, InviteReply>;
+  /** When it was added (ms), for "New since your last visit". */
+  createdAt?: number;
 }
 
 /** One concrete appearance of an event; a weekly series has many. */

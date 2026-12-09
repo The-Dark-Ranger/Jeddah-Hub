@@ -17,7 +17,7 @@ export function formatDate(value: string | number | Date, locale: string, option
 
 /** Milliseconds for a stored date: an ISO string, a Firestore Timestamp, or
  *  nothing (0, so undated documents sort last instead of vanishing). */
-export function timeOfDate(v: unknown): number {
+function timeOfDate(v: unknown): number {
   if (typeof v === 'string') return Date.parse(v) || 0;
   const t = v as { toMillis?: () => number } | null | undefined;
   return typeof t?.toMillis === 'function' ? t.toMillis() : 0;

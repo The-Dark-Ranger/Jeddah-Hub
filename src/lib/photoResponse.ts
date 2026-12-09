@@ -7,7 +7,7 @@
 import { NextResponse } from 'next/server';
 
 /** The widths a page may ask for (the CDN keeps one copy of each). */
-export const PHOTO_WIDTHS = [96, 192, 384, 768] as const;
+const PHOTO_WIDTHS = [96, 192, 384, 768] as const;
 export type PhotoWidth = (typeof PHOTO_WIDTHS)[number];
 
 /** The `w` this request asks for, if it's one of PHOTO_WIDTHS. */

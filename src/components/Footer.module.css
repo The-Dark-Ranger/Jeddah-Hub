@@ -55,9 +55,10 @@
   border-bottom: 1px solid var(--border-color);
 }
 
-.linkList { display: flex; flex-direction: column; gap: .45rem; }
+.linkList { display: flex; flex-direction: column; gap: .2rem; }
 
 .link {
+  display: inline-flex; align-items: center; min-height: 24px;
   font-size: .875rem; color: var(--text-muted);
   transition: color .18s ease; width: fit-content;
 }

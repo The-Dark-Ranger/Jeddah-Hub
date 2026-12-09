@@ -30,7 +30,7 @@ export function fromInput(list: FileList | File[]): PickedFile[] {
 }
 
 /** Everything in a .zip. */
-export async function fromZip(zip: Blob): Promise<PickedFile[]> {
+async function fromZip(zip: Blob): Promise<PickedFile[]> {
   const { default: JSZip } = await import('jszip');
   const archive = await JSZip.loadAsync(zip);
   const entries = Object.values(archive.files).filter(e => !e.dir);

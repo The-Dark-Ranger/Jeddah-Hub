@@ -13,7 +13,7 @@ import { useCalendarStore } from './store';
 import type { CalendarEvent, CalendarKind } from './types';
 
 const MANAGERS = ['curator', 'vice_curator', 'impact_officer'];
-export const MEMBER_INVITE_LIMIT = 15;
+const MEMBER_INVITE_LIMIT = 15;
 
 export type CalendarRole = 'curator' | 'lead' | 'member';
 

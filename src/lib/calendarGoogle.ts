@@ -25,8 +25,8 @@ import { isEveryoneRole } from './calendar/everyone';
 const CLIENT_ID = process.env.GOOGLE_OAUTH_CLIENT_ID ?? '';
 const CLIENT_SECRET = process.env.GOOGLE_OAUTH_CLIENT_SECRET ?? '';
 /** The only Google account that may be linked: the hub's. */
-export const HUB_ACCOUNT = (process.env.GOOGLE_CALENDAR_ACCOUNT || 'jeddahglobalshapers@gmail.com').toLowerCase();
-export const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+const HUB_ACCOUNT = (process.env.GOOGLE_CALENDAR_ACCOUNT || 'jeddahglobalshapers@gmail.com').toLowerCase();
+const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
 
 // Local test runs point these at a stand-in for Google; never in production.
 const OAUTH_BASE = (USE_EMULATORS && process.env.GOOGLE_OAUTH_BASE) || 'https://oauth2.googleapis.com';
@@ -170,7 +170,7 @@ type EventData = Record<string, unknown> & {
 };
 
 /** The calendar event as Google wants it, with the guests' email addresses. */
-export function googleEvent(id: string, d: EventData, emails: string[]) {
+function googleEvent(id: string, d: EventData, emails: string[]) {
   const allDay = !d.startTime || d.kind === 'deadline' || d.endDate !== d.startDate;
   const start = allDay ? { date: d.startDate } : { dateTime: `${d.startDate}T${d.startTime}:00`, timeZone: TZ };
   const end = allDay
@@ -416,7 +416,7 @@ function jeddahTime(t?: GoogleTime): { date: string; time?: string } | null {
  *  survives and nothing in it can read as a tag (nested ones like
  *  `<scr<b>ipt>` included). Line breaks and block ends become new lines.
  *  Entities are decoded only to quotes, spaces and `&`. */
-export function plainText(html: string): string {
+function plainText(html: string): string {
   let out = '';
   let tag: string | null = null;
   for (const ch of html) {
@@ -436,7 +436,7 @@ export function plainText(html: string): string {
 }
 
 /** The site's copy of one Google event, or null to leave it out. */
-export function importedEvent(item: GoogleItem, emails: Map<string, string>) {
+function importedEvent(item: GoogleItem, emails: Map<string, string>) {
   if (item.status === 'cancelled' || item.visibility === 'private' || item.visibility === 'confidential') return null;
   if (item.extendedProperties?.private?.jeddahHubId) return null; // the site's own
   if (item.eventType && item.eventType !== 'default') return null;

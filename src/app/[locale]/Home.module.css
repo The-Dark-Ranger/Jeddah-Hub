@@ -61,33 +61,54 @@
 .impactLabel  { font-size:.95rem;font-weight:500;color:var(--text-muted); }
 
 /* ── Retreat ── */
+/* Registered as a colour so the section's background eases from one
+   activity's colour to the next instead of jumping. */
+@property --activity-accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #3b82f6;
+}
 .retreatSection {
   --activity-accent: #3b82f6;
   padding:0;color:#fff;
   background:
     radial-gradient(ellipse 60% 70% at 85% 40%, color-mix(in srgb, var(--activity-accent) 22%, transparent), transparent 70%),
     linear-gradient(135deg,#0f172a,#0f3460);
-  transition: background .4s ease;
+  transition: --activity-accent .6s ease;
 }
 .retreatAside { display:flex; flex-direction:column; gap:1.25rem; min-width:0; }
 .retreatMedia {
+  display:block; cursor:pointer; background:rgba(0,0,0,.25);
   position:relative; border-radius:16px; overflow:hidden; aspect-ratio:16/10;
   border:1px solid rgba(255,255,255,.12);
   box-shadow:0 24px 60px rgba(0,0,0,.35), 0 0 0 4px color-mix(in srgb, var(--activity-accent) 35%, transparent);
 }
-.retreatMediaImg { width:100%; height:100%; object-fit:cover; display:block; transition:transform .6s cubic-bezier(.16,1,.3,1); }
-.retreatMedia:hover .retreatMediaImg { transform:scale(1.04); }
+.retreatMediaBackdrop {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  filter:blur(22px) brightness(.65) saturate(1.2); transform:scale(1.15);
+}
+/* The whole picture, never cropped: `contain` fits it inside the frame. */
+.retreatMediaImg { position:relative; width:100%; height:100%; object-fit:contain; display:block; transition:transform .6s cubic-bezier(.16,1,.3,1); }
+.retreatMedia:hover .retreatMediaImg { transform:scale(1.03); }
 .retreatBtnAccent { background:var(--activity-accent); color:#fff; }
 .retreatInner   { max-width:1200px;margin-inline:auto;display:grid;grid-template-columns:1fr 1fr;gap:4.5rem;align-items:center;padding:4rem 1.5rem; }
-/* Remounted (via `key`) on every activity/workshop switch, so this replays
-   each time instead of only on first paint. */
-.retreatFadeIn { animation: retreatFadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
-@keyframes retreatFadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
+/* Every activity sits on one track; moving it by whole slides shows the next
+   one sliding in while the last fades away. The track is as tall as its
+   tallest card, so the section keeps one height as it changes. */
+.retreatViewport { overflow:hidden; }
+.retreatTrack {
+  display:flex;
+  transform:translateX(calc(var(--slide, 0) * -100%));
+  transition:transform .7s cubic-bezier(.65,0,.35,1);
 }
+:global([dir="rtl"]) .retreatTrack { transform:translateX(calc(var(--slide, 0) * 100%)); }
+.retreatSlide { flex:0 0 100%; min-width:0; display:flex; align-items:center; transition:opacity .7s ease; }
+.retreatSlide > * { width:100%; }
+.retreatSlide[inert] { opacity:0; }
 @media (prefers-reduced-motion: reduce) {
-  .retreatFadeIn { animation: none; }
+  .retreatTrack { transition:none; }
+  .retreatSlide { transition:opacity .3s ease; }
+  .retreatSection { transition:none; }
 }
 .retreatEyebrow { font-size:max(12px, .75rem);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.55);margin-bottom:0; }
 .retreatTitle   { font-size:clamp(1.9rem,3.5vw,3rem);font-weight:800;line-height:1.1;color:#fff;margin-bottom:.3rem; }

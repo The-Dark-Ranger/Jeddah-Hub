@@ -1,7 +1,7 @@
 /* The public site: every page opens in both languages, on phone and desktop. */
 import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { expectNoSidewaysScroll, PHOTO_PATH, PUBLISHED_POST, watchErrors } from './helpers';
+import { ACTIVE_ACTIVITIES, expectNoSidewaysScroll, PHOTO_PATH, PUBLISHED_POST, watchErrors } from './helpers';
 import { TEST_PASS_TOKEN } from '../../src/lib/serverRecaptcha';
 
 const PAGES = ['', '/about', '/projects', '/projects/green-jeddah', '/news', `/news/${PUBLISHED_POST.slug}`,
@@ -262,4 +262,50 @@ test('the join banner buttons keep a normal height on phones, in Arabic too', as
       expect(box!.height, `${locale} ${href}`).toBeLessThan(64);
     }
   }
+});
+
+test('Hub Activities: the whole picture shows, arrows slide to the next one, and the picture opens it', async ({ page }) => {
+  // Other tests may approve more live activities, so this works with any number (2 or more).
+  const errors = watchErrors(page);
+  for (const locale of ['en', 'ar']) {
+    await page.setViewportSize({ width: 1366, height: 800 });
+    await page.goto(`/${locale}`);
+    const section = page.locator('section', { has: page.getByRole('heading', { name: ACTIVE_ACTIVITIES[0].title, includeHidden: true }) });
+    await section.scrollIntoViewIfNeeded();
+    await expect(section.getByText(/^1 \/ \d+$/)).toBeVisible();
+    const total = Number((await section.getByText(/^1 \/ \d+$/).textContent())!.split('/')[1]);
+    expect(total).toBeGreaterThanOrEqual(2);
+    const slides = section.locator('[data-slide]');
+    await expect(slides).toHaveCount(total);
+
+    // Pictures are fitted inside their frame, never cropped.
+    await expect(slides.first().locator('img').last()).toHaveCSS('object-fit', 'contain');
+
+    // Only the one shown can be reached; the rest wait off to the side,
+    // outside the carousel's window.
+    const inWindow = (n: number) => slides.nth(n).evaluate(el => {
+      const frame = el.parentElement!.parentElement!.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      return Math.abs(r.left - frame.left) < 2 && Math.abs(r.right - frame.right) < 2;
+    });
+    await expect(section.locator('[data-slide][inert]')).toHaveCount(total - 1);
+    expect(await inWindow(0)).toBe(true);
+    expect(await inWindow(1)).toBe(false);
+
+    await section.getByRole('button', { name: locale === 'en' ? 'Next activity' : 'النشاط التالي' }).click();
+    await expect(section.getByText(`2 / ${total}`)).toBeVisible();
+    await expect(slides.nth(1)).not.toHaveAttribute('inert');
+    // It slides across (about .7 s), then rests in the window.
+    await expect.poll(() => inWindow(1)).toBe(true);
+    expect(await inWindow(0)).toBe(false);
+  }
+
+  // Clicking the picture opens the activity, as its View Details button does.
+  await page.goto('/en');
+  const slide = page.locator('[data-slide]:not([inert])');
+  await slide.scrollIntoViewIfNeeded();
+  const href = await slide.getByRole('link', { name: 'View Details' }).getAttribute('href');
+  await slide.locator(`a[href="${href}"]`).filter({ has: page.locator('img') }).click();
+  await page.waitForURL(`**${href}`);
+  expect(errors).toEqual([]);
 });

@@ -6,7 +6,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { readFileSync, readdirSync } from 'node:fs';
 import { embedTypeOf } from '../../src/lib/embedPolicy';
 import { startFakeGoogle } from './fakeGoogle';
-import { EMBED_ACTIVITY_SLUG, EMBED_ID, EMBED_SITE_ID, EMBED_SITE_SLUG, PEOPLE, PHOTO_ID, PHOTO_PATH, PHOTO_URI, PUBLISHED_POST, SITE_FIXTURE } from './helpers';
+import { ACTIVE_ACTIVITIES, EMBED_ACTIVITY_SLUG, EMBED_ID, EMBED_SITE_ID, EMBED_SITE_SLUG, PEOPLE, PHOTO_ID, PHOTO_PATH, PHOTO_URI, PUBLISHED_POST, SITE_FIXTURE } from './helpers';
 
 export default async function seed() {
   // Google, for the calendar tests (tests/e2e/fakeGoogle.ts); stopped after the run.
@@ -89,6 +89,14 @@ export default async function seed() {
     description: 'An activity with its own interactive page.', active: false, embedUrl: `/api/embed/${EMBED_ID}`,
     createdAt: '2026-01-01T00:00:00.000Z',
   });
+  // Two live ones, so the homepage shows its activity carousel. The picture
+  // is nearly square, so a frame that crops would cut its top and bottom.
+  for (const [n, a] of ACTIVE_ACTIVITIES.entries()) {
+    await db.doc(`initiatives/${a.slug}`).set({
+      type: 'hub_activity', kind: 'workshop', active: true, ...a, imageUrl: '/logo.png',
+      createdAt: `2026-02-0${2 - n}T00:00:00.000Z`,
+    });
+  }
 
   // Compile the most used pages up front: the dev server builds each page on
   // its first visit, which could otherwise run into a test's time limit.

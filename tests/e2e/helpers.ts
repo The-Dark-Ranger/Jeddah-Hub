@@ -33,6 +33,12 @@ export const SITE_FIXTURE = 'tests/e2e/fixtures/site';
 /** A Hub Activity showing that site (hidden from the homepage). */
 export const EMBED_SITE_SLUG = 'interactive-site';
 
+/** Live Hub Activities, shown on the homepage newest first. */
+export const ACTIVE_ACTIVITIES = [
+  { slug: 'funding-your-dreams', title: 'Funding Your Dreams', subtitle: 'Where you can achieve your dreams', color: '#a16207' },
+  { slug: 'green-saturday', title: 'Green Saturday', subtitle: 'Planting along the corniche', color: '#15803d' },
+];
+
 export const PUBLISHED_POST = {
   title: 'Trees along the corniche',
   slug: 'trees-along-the-corniche',

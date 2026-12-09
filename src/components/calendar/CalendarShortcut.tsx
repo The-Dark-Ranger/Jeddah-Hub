@@ -20,7 +20,7 @@ import Sheet from './Sheet';
 import { DayGroup, EventRow, MarksContext } from './Views';
 import styles from './Calendar.module.css';
 
-export const CALENDAR_HREF = '/dashboard/shaper/calendar';
+const CALENDAR_HREF = '/dashboard/shaper/calendar';
 
 export default function CalendarShortcut() {
   const t = useTranslations('Calendar');

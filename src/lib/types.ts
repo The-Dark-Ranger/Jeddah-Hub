@@ -29,11 +29,6 @@ export function isLeadRole(role: string | null | undefined): boolean {
   return typeof role === 'string' && /\b(co-?)?lead\b/i.test(role);
 }
 
-/** True for a members[] entry whose display role marks a lead. */
-export function isLeadEntry(m: MemberEntry): boolean {
-  return typeof m !== 'string' && isLeadRole(m.role);
-}
-
 /** The closest team role to a stored role text (older free-text lead roles
  *  read as Lead, anything else as Member). */
 export function toTeamRole(role: string | null | undefined): TeamRole {

@@ -8,7 +8,7 @@
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { EMBED_MAX_BYTES, uploadEmbed, uploadEmbedFiles, saveEmbedSite, type UploadedFile } from '@/lib/embeds';
-import { EMBED_FILE_MAX_BYTES, EMBED_SANDBOX, EMBED_SITE_MAX_BYTES, EMBED_SITE_MAX_FILES } from '@/lib/embedPolicy';
+import { EMBED_FILE_MAX_BYTES, EMBED_SANDBOX, EMBED_SITE_MAX_BYTES, EMBED_SITE_MAX_FILES, isEmbedUrl } from '@/lib/embedPolicy';
 import { expandZips, fromDrop, fromInput, prepareSite, type PickedFile } from '@/lib/embedFiles';
 import { formatBytes } from '@/lib/imageCompress';
 import type { ActivityFormData } from '@/lib/activityTypes';
@@ -144,7 +144,7 @@ export default function ActivityEmbedField({ form, setForm }: Props) {
         {t('embedHint', { fileMax: KB(EMBED_FILE_MAX_BYTES), siteMax: MB(EMBED_SITE_MAX_BYTES) })}
       </p>
 
-      {form.embedUrl ? (<>
+      {isEmbedUrl(form.embedUrl) ? (<>
         <div className={styles.screens} role="group" aria-label={t('embedPreviewAs')}>
           {(Object.keys(SCREENS) as Screen[]).map(s => (
             <button key={s} type="button" className={styles.screenBtn} aria-pressed={screen === s} onClick={() => setScreen(s)}>

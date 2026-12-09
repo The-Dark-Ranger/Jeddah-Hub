@@ -692,7 +692,8 @@ test.describe('every dashboard page on a phone and a desktop', () => {
   } as const;
 
   for (const [role, paths] of Object.entries(ROLE_PAGES)) {
-    for (const screen of [{ width: 390, height: 844 }, { width: 1366, height: 800 }]) {
+    // 1024: a desktop with the sidebar, where the page beside it is narrowest.
+    for (const screen of [{ width: 390, height: 844 }, { width: 1024, height: 768 }, { width: 1366, height: 800 }]) {
       test(`${role}, ${screen.width}px wide`, async ({ page }) => {
         await page.setViewportSize(screen);
         const errors = watchErrors(page);

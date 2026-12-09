@@ -68,7 +68,6 @@
 .typeRow small { font-size: max(12px, 0.75rem); color: var(--text-muted); }
 .typeRow[aria-pressed="true"] { border-color: var(--k); background: color-mix(in srgb, var(--k) 9%, var(--input-bg)); }
 .tick { flex: none; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; color: var(--k); }
-.navArrows { display: inline-flex; gap: 0.25rem; }
 .flip { display: inline-flex; }
 [dir="rtl"] .flip { transform: scaleX(-1); }
 
@@ -97,10 +96,8 @@
 .primary:hover { color: #fff; filter: brightness(1.08); }
 .danger { color: var(--danger); }
 .btn:disabled { opacity: 0.5; cursor: default; }
-.link { background: none; border: 0; padding: 0; font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--primary-blue); cursor: pointer; text-align: start; }
+.link { background: none; border: 0; padding: 0.3rem 0; min-height: 24px; font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--primary-blue); cursor: pointer; text-align: start; }
 
-.chips { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-.chips::-webkit-scrollbar { display: none; }
 .chip {
   flex: none; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 34px; padding: 0 0.8rem;
   border-radius: 999px; border: 1px solid var(--border-color); background: var(--card-bg-solid);
@@ -229,7 +226,6 @@
 .panelFoot .btn { flex: 1; min-height: 46px; }
 .panelFoot .slim { flex: 0 0 auto; }
 .footNote { flex-basis: 100%; font-size: 0.85rem; color: var(--text-muted); }
-.footNoteWarn { color: var(--warning); font-weight: 600; }
 @keyframes up { from { transform: translateY(28px); opacity: 0.6; } to { transform: none; opacity: 1; } }
 @keyframes slide { from { transform: translateX(28px); opacity: 0.6; } to { transform: none; opacity: 1; } }
 @keyframes slideRtl { from { transform: translateX(-28px); opacity: 0.6; } to { transform: none; opacity: 1; } }

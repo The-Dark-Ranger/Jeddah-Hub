@@ -36,7 +36,7 @@ function menuFor(role: string, leadsATeam: boolean): { title: string; items: Nav
   const isImpact  = role === 'impact_officer';
   const isShaper  = role === 'shaper' || role === 'alumni';
   const ownPages: NavItem[] = [
-    { href: '/dashboard', label: 'overview', icon: 'home' },
+    { href: '/dashboard', label: 'overview', icon: 'grid' },
     { href: '/dashboard/shaper/profile', label: 'myProfile', icon: 'profile' },
     { href: '/dashboard/shaper/my-projects', label: 'profileActiveProjects', icon: 'folder' },
     { href: '/dashboard/shaper/calendar', label: 'calendar', icon: 'calendar' },

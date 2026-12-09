@@ -76,7 +76,7 @@ async function lookupRoleAssignment(email: string): Promise<RoleResult> {
 
 /** Loads the member's profile, retrying twice on a failed read so a brief
  *  network drop at sign-in doesn't show a curator the "pending" screen. */
-export async function getUserProfile(uid: string, email?: string | null): Promise<UserProfile | null> {
+async function getUserProfile(uid: string, email?: string | null): Promise<UserProfile | null> {
   for (let attempt = 0; ; attempt++) {
     try {
       return await readUserProfile(uid, email);

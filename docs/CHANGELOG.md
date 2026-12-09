@@ -5,6 +5,17 @@ which has the full description and how it was tested.
 
 ## December 2026
 
+### 9 December, evening (not yet live)
+- Security check of the whole site:
+  - Every server route needs the right sign-in and role, has rate limits and checks what it's sent. External links are cleaned before they're shown, and the security headers are in place. 0 known vulnerabilities (npm audit), and no open code scanning, Dependabot or secret scanning alerts.
+  - The interactive-page editor now shows only an uploaded page's own address (the database rules already allowed nothing else).
+- Updates within the same major versions: Next.js 16.5.1, next-intl 4.17.1, Firebase 13.4, Firebase Admin 14.6, jose 6.3.1, jszip 3.10.2, BotID, Speed Insights, Playwright and type packages.
+- Unused code removed: a helper nothing called, three calendar styles, and four unused texts in both languages. Helpers used only inside their own file are no longer exported.
+- Layout, checked page by page at five screen sizes in both languages:
+  - Role Assignments no longer runs off the side on a desktop with the sidebar (1024px wide). Its form keeps two columns until there's room for four.
+  - Footer links, the World Economic Forum links on the homepage and the calendar's text buttons are now at least 24px tall to tap.
+  - The dashboard's Overview has its own icon, so it doesn't look like the menu's Home link.
+
 ### 9 December, later (not yet live)
 - Dashboard on phones and tablets: the strip of tabs under the bar is gone. Its pages are now in the bar's menu (☰), under the member's group name (Management, Impact, My Hub), with one **Home** link above them that goes back to the public site; there the menu shows the site's usual sections and the Dashboard button again. Sign Out sits at the bottom of the menu. On a desktop the sidebar is unchanged.
 

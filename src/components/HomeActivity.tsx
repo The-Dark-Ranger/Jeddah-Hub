@@ -1,6 +1,7 @@
 'use client';
 
-/* Home page: the current Hub Activities, one at a time with arrows. */
+/* Home page: the current Hub Activities, one at a time with arrows. All of
+   them sit side by side on a track that slides to the one shown. */
 import { useEffect, useRef, useState } from 'react';
 import { loadFirestore } from '@/lib/loadFirestore';
 import { useTranslations } from 'next-intl';
@@ -31,14 +32,14 @@ export interface Activity {
   slug?: string;
 }
 
-function ActivityCard({ activity, t }: { activity: Activity; t: ReturnType<typeof useTranslations> }) {
+function ActivityCard({ activity, t, eager }: { activity: Activity; t: ReturnType<typeof useTranslations>; eager: boolean }) {
   const hasHighlights = (activity.highlights?.length ?? 0) > 0;
   const hasAside = hasHighlights || !!activity.imageUrl;
   const accent = safeColor(activity.color);
   const href = `/activities/${activity.slug || slugify(activity.title)}`;
 
   return (
-    <div className={styles.container + ' ' + styles.retreatFadeIn}>
+    <div className={styles.container}>
       <div
         className={styles.retreatInner}
         style={!hasAside ? { gridTemplateColumns: '1fr' } : undefined}
@@ -91,9 +92,15 @@ function ActivityCard({ activity, t }: { activity: Activity; t: ReturnType<typeo
         {hasAside && (
           <div className={styles.retreatAside}>
             {activity.imageUrl && (
-              <div className={styles.retreatMedia}>
-                <img src={sizedPhoto(activity.imageUrl, 768)} alt={activity.title} className={styles.retreatMediaImg} loading="lazy" decoding="async" />
-              </div>
+              // The picture opens the activity too. The View Details button
+              // is its keyboard and screen-reader route, so this one stays
+              // out of the tab order.
+              <Link href={href} className={styles.retreatMedia} tabIndex={-1} aria-hidden="true">
+                {/* A blurred copy fills the frame, so the whole picture shows
+                    at any shape without bars or cropping. */}
+                <img src={sizedPhoto(activity.imageUrl, 768)} alt="" className={styles.retreatMediaBackdrop} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+                <img src={sizedPhoto(activity.imageUrl, 768)} alt="" className={styles.retreatMediaImg} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+              </Link>
             )}
             {hasHighlights && (
               <div className={styles.retreatVenues}>
@@ -186,7 +193,17 @@ export default function HomeActivity({ initial }: { initial?: Activity[] }) {
               if ((dx < 0) !== rtl) goNext(); else goPrev();
             }}
           >
-            <ActivityCard key={activities[index].id} activity={activities[index]} t={t} />
+            <div className={styles.retreatViewport}>
+              <div className={styles.retreatTrack} style={{ '--slide': index } as React.CSSProperties}>
+                {activities.map((a, i) => (
+                  <div key={a.id} className={styles.retreatSlide} inert={i !== index} data-slide>
+                    {/* The one shown and its neighbours load straight away,
+                        so a picture never pops in mid-slide. */}
+                    <ActivityCard activity={a} t={t} eager={Math.abs(i - index) <= 1 || Math.abs(i - index) === activities.length - 1} />
+                  </div>
+                ))}
+              </div>
+            </div>
             {activities.length > 1 && (
               <>
                 <button type="button" className={styles.retreatSideArrow + ' ' + styles.retreatSidePrev} onClick={goPrev} aria-label={t('previousActivity')}>

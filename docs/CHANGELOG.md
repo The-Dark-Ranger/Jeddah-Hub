@@ -5,7 +5,14 @@ which has the full description and how it was tested.
 
 ## December 2026
 
-### 9 December, evening (not yet live)
+### 9 December, night (not yet live)
+- Hub Activities on the homepage:
+  - The whole picture shows, never cropped: it is fitted inside its frame, with a blurred copy of itself filling the rest of the frame.
+  - Clicking the picture opens the activity's page, like **View Details**.
+  - Moving between activities slides the next one in while the last fades out, and the section's colour eases from one activity's colour to the next. The section keeps one height throughout, so the page below doesn't jump. With reduced motion turned on, it only fades.
+- GitHub: removed the old `feature/activity-html-embed` branch (an early draft of the interactive pages, done in #220). The preview link now follows the `Preview` branch.
+
+### 9 December, evening
 - Security check of the whole site:
   - Every server route needs the right sign-in and role, has rate limits and checks what it's sent. External links are cleaned before they're shown, and the security headers are in place. 0 known vulnerabilities (npm audit), and no open code scanning, Dependabot or secret scanning alerts.
   - The interactive-page editor now shows only an uploaded page's own address (the database rules already allowed nothing else).
@@ -16,38 +23,38 @@ which has the full description and how it was tested.
   - Footer links, the World Economic Forum links on the homepage and the calendar's text buttons are now at least 24px tall to tap.
   - The dashboard's Overview has its own icon, so it doesn't look like the menu's Home link.
 
-### 9 December, later (not yet live)
+### 9 December, later
 - Dashboard on phones and tablets: the strip of tabs under the bar is gone. Its pages are now in the bar's menu (☰), under the member's group name (Management, Impact, My Hub), with one **Home** link above them that goes back to the public site; there the menu shows the site's usual sections and the Dashboard button again. Sign Out sits at the bottom of the menu. On a desktop the sidebar is unchanged.
 
-### 9 December (not yet live)
+### 9 December
 - Hub Activities: the leads of the initiative an activity belongs to can now read its registration and after-event responses too, like the member who created it: **View Responses** on Dashboard > My Hub Activities, read and mark read only, that activity's only (firestore.rules, with tests).
 
-### 8 December, evening (not yet live)
+### 8 December, evening
 - Hub Activities: the member who created an activity or workshop (their proposal was approved) can now read its registration and after-event responses, alongside curators, vice curators and impact officers, for logging its impact. On Dashboard > My Hub Activities, their activity shows **View Responses**, with the number of new ones; it opens the same list as the curators' (answers, star averages, spreadsheet download), and opening it marks them read. They see only their own activities' responses, can't change or delete them, and other members see none (firestore.rules, with tests).
 
-### 8 December, after going live (not yet live)
+### 8 December, after going live
 - Calendar: events already in the hub's Google Calendar now show on the site, so members see everything that's coming, including what was sent before the site was linked. Every few minutes the site reads the hub account's calendar (30 days back to 6 months ahead) and copies its events: the hub's own and invites it was sent, with the guests who are members and their replies. They're read-only on the site ("From the hub's Google Calendar", or the sender's name), follow changes made in Google, and go when deleted there. Private, cancelled and declined events, and out-of-office, focus time and birthdays, are left out. Curators, vice curators and impact officers can hide one that isn't for members; it stays in Google and stays hidden. Nothing is ever sent back to Google for these, so nobody gets a second invite.
 - Dashboard: a "What's next" list on every member's Overview shows the next five events on the hub calendar (on now and new ones marked), each opening on the Calendar. Fixed: opening an event from a link while the calendar's events were already loaded (as from the dashboard) didn't open it.
 - Interactive pages: the frame on the activity page now fits the page, so a long page (a registration page, say) scrolls with the activity page instead of inside a box, which was awkward on phones. Pages that fill the screen (a game, a deck) keep the usual frame, and so does a page whose height follows the frame's own. Moving to another page of a site (its RSVP page) fits again. The site adds a small script to each uploaded page for this; it sends only the page's height and path (never its query, which can hold an RSVP code) and only to this site. In the editor, the preview has Phone and Computer views, the computer one drawn at full desktop width and scaled to fit.
 - Security: 0 known vulnerabilities (npm audit), and no open code scanning, Dependabot or secret scanning alerts on GitHub.
 
-### 8 December, before going live (preview only, not yet live)
+### 8 December, before going live
 - Checked the whole site before it goes live: every public page signed out, and every dashboard page as a curator, a Shaper and an impact officer, on six screen sizes from a small phone to a wide desktop, in English and Arabic, for anything wider than the screen, browser errors, broken pictures, controls without a name, controls too small to tap and page structure. Nothing was wider than the screen, and no page reported an error.
 - Each dashboard page now has one main heading (Initiatives, Role Assignments, Roster, Blog Posts and the post editor, Messages, Export Emails, Join Initiatives, My Initiatives and My Profile had none), so screen readers announce the page and can jump to it. They look the same as before.
 - Security: 0 known vulnerabilities. The Excel exports' library (exceljs, already its latest version) brought in two outdated helpers with advisories (unzipper, and glob through archiver-utils); both are now on patched versions. The site only writes Excel files, in the browser, so neither was reachable, but nothing is flagged now. The server loads exceljs as a plain package instead of bundling it, which the patched unzipper needs.
 
-### 8 December, evening (preview only, not yet live)
+### 8 December, evening
 - Hub Activities' interactive page can now be a whole site, not just one HTML file: its pages, scripts, style sheets, pictures (WebP, PNG, JPEG, SVG…), fonts, sounds and data files. In the activity editor, choose the files, choose a folder, pick a .zip, or drop any of these on the field; a progress bar shows the upload. Folders are kept, so the pages' relative links (assets/hero.webp, config.js, rsvp.html) work as on the author's computer, and loose files uploaded without their folders are still found by name. The site opens on index.html; another page can be picked as the start page without uploading again. Clutter (__MACOSX, .DS_Store) is left out, files of other kinds are listed as left out, and pictures over the per-file limit are made smaller to fit. Up to 900 KB a file, 120 files and 15 MB in all. Each file is its own document (`embed_files`), and the site lists them; everything is served from /api/embed/<id>/<path> in the same sandbox as before, so links between pages and emailed links with a query string (an RSVP link) work. A single HTML file is stored as before. Browser tests upload a test site as a folder, as loose files and as a .zip, and check its pages, script, pictures, data, links and sandbox.
 
-### 8 December, later (preview only, not yet live)
+### 8 December, later
 - Calendar: saving an event moves the calendar to its date and highlights it, so an event whose date was changed is shown where it now is; the form shows the weekday under the date. Tapping the month or week's name goes to any date, and the address keeps the date and view.
 - Calendar: curators, vice curators and impact officers can tick "Invite everyone in the hub": every current member (not alumni) gets the Google Calendar invite by email and can add it to their calendar in one tap, and the event shows how many are going. Members also see what's new since their last visit on any device: a red count on the navbar's calendar icon, a "New since your last visit" list there and on the Calendar, and New tags on the events. The link in every invite opens that event on the site.
 - Calendar, easier to use and redesigned: a List view of what's coming up (Week, Month and List on phones and computers, remembered for next time); swipe the days on a phone to change week or month; on a computer, arrow keys move, T goes to today, N adds an event and W / M / L change the view, and a + on each day (month or week) adds an event on it. Events on now carry a Now tag, past ones are dimmed, end times show in the lists, Friday and Saturday are shaded, and a placeholder shows while it loads. The toolbar, week strip, month grid, week columns and event rows have a new, lighter look, with the views on a row of their own on phones. Browser tests cover all of it, on six screen sizes in English and Arabic.
 
-### 8 December (preview only, not yet live)
+### 8 December
 - Calendar, checked from start to finish with its Google link: a member saving an event, a curator linking the hub's Google Calendar (another Google account, or a sign-in without calendar access, is refused), invites going out with the right guests, times and weekly repeats, replies coming back, edits, a skipped week, deleting (the invites are cancelled first), and the hub removing the site's access (curators are asked to link again, and events saved meanwhile wait). Fixed: events saved before the calendar was linked got their invites only at the next 10-minute check; they now go out as soon as it is linked. Fixed: an open event's details didn't update, so it could show "Sending the invites…" and old replies until reopened; they now update live. An event with a start time and no end time is now 90 minutes long in the invite too, as on the calendar. Browser tests run all of this against a stand-in for Google (no email is sent), and the calendar on six screen sizes, from phones to wide desktops, in English and Arabic.
 
-### 7 December (preview only, not yet live)
+### 7 December
 - Hub Activities can carry an interactive page: in the activity editor, "Interactive page (optional)" takes an HTML file (one page with its own styles, scripts, pictures and fonts, up to 900 KB), and the activity's page shows it in a frame with an "Open full screen" link. A request from a member shows the reviewer a Preview link to try it first. The file runs in a sandbox with an empty origin of its own, so its scripts can't read the site's sign-ins, cookies or data or act as the visitor; it can still send its own forms and open links. Files are stored one per document (`embeds`), uploaded and read through the server with a daily limit per member, and never written by browsers directly. The page shows a loading placeholder until the file is ready (it can no longer get stuck on it) and a short notice instead of a blank frame if it can't load. Full screen enlarges the same frame over the page (the browser's own full screen where available), so it opens and closes any number of times on phones and computers without restarting the page; Reload starts it over and a link opens it in a new tab. Large files (a few hundred KB) are read reliably. The editor shows a live preview after uploading. Browser tests cover six screen sizes, from phones to wide desktops.
 
 ### 2 December (later)
@@ -66,13 +73,13 @@ which has the full description and how it was tested.
 ### 29 November
 - Fixed: inviting a member, creating their login, resetting a one-time password and removing a member all failed on the live site ("Failed to Send"). Firebase's server library couldn't load there: one of its parts (jwks-rsa 4) loads another (jose 6) in a way Vercel's servers refuse, though it worked on a computer. It now uses jwks-rsa 3, and a test loads the library the way the live site does.
 
-### 26 November (branch feature/calendar-ui, not yet live)
+### 26 November
 - Calendar invites through the hub's Google account: a curator links jeddahglobalshapers@gmail.com once (Dashboard > Calendar > Link Google Calendar; setup in docs/GOOGLE_CALENDAR.md), allowing calendar events only. From then on, every event is copied into the hub's Google Calendar with the invited members as guests, so Google emails the invites and its updates and cancellations, and members reply from their own calendar app. Replies show on each event within about 10 minutes. Deleting an event cancels its invites first. Events saved before linking, or while Google was unreachable, catch up on the next check. Only the hub's account can be linked; its key is kept where no browser can read it. Needs GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET in Vercel.
 
-### 25 November (branch feature/calendar-ui, not yet live)
+### 25 November
 - Calendar saves for real: events are stored in the database (calendar_events) and show up for everyone straight away, without reloading. It uses the real members, initiatives and roles; the example events and "Preview as" are gone. The database rules enforce who may add, edit and delete what (the same limits as the screens), and only the server will be able to record invite replies. Leads choose which of their initiatives a deadline is for. Until the hub's Google Calendar is linked, no invites are sent: people are listed on the event, and the form and event say so. After merging, publish the rules with `npm run deploy:rules`.
 
-### 22 November (branch feature/calendar-ui, not yet live)
+### 22 November
 - Calendar, first look (example events only: nothing is saved and no emails are sent): a Calendar page in the dashboard for every member, with a week view on phones and a large month view and a seven-column week on laptops, and a calendar icon in the navbar on every page for signed-in members, showing this week's events. Four kinds of event: Initiative, Hub (organised by the hub, including public Hub Activities, which carry a Public tag), External (organised by others) and Deadline. Every member can add events for initiatives they're on, hub events and external events, and edit their own; initiative leads also edit their initiatives' events and add deadlines; curators, vice curators and impact officers manage everything. Members can invite up to 15 people per event, and the form says how many invites saving will send. Event details show who is organising and attending with their replies, and who is double-booked. On phones the type filters sit behind one Types button. "Preview as" switches between the curator, initiative lead and member views without changing anyone's real role.
 
 ### 17 November

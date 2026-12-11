@@ -8,7 +8,8 @@ import { loadFirestore } from '@/lib/loadFirestore';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/routing';
 import WaveDivider from '@/components/WaveDivider';
-import { slugify } from '@/lib/slug';
+import { activityPath, slugify } from '@/lib/slug';
+import { shareLink } from '@/lib/seo';
 import { safeColor, type CustomForm } from '@/lib/activityTypes';
 import InitiativeGallery from '@/components/InitiativeGallery';
 import ActivityForm from './ActivityForm';
@@ -147,9 +148,11 @@ export default function ActivityClient({ initial }: { initial?: Activity | null 
   const mapsUrl = activity.location
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activity.location)}`
     : '';
+  // The short link (jeddahhub.org/activities/<name>), not the address bar,
+  // which can carry tags from wherever the visitor came from.
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(shareLink(activityPath(activity)));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch { /* clipboard blocked */ }

@@ -17,6 +17,16 @@ export function newsPath(post: { id: string; title?: string; slug?: string }): s
   return `/news/${post.slug || slugify(post.title || '') || post.id}`;
 }
 
+/** A Hub Activity's public URL, e.g. /activities/funding-your-dreams. */
+export function activityPath(a: { id: string; title?: string; slug?: string }): string {
+  return `/activities/${a.slug || slugify(a.title || '') || a.id}`;
+}
+
+/** An initiative's public URL, e.g. /projects/green-jeddah. */
+export function initiativePath(i: { id: string; title?: string; slug?: string }): string {
+  return `/projects/${i.slug || slugify(i.title || '') || i.id}`;
+}
+
 /** Computes a Firestore-unique slug for an initiative's title, called at
  *  create/edit time so it can be persisted as the doc's `slug` field,
  *  that's what lets /projects/{slug} resolve via a direct, cheap query

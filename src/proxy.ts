@@ -2,6 +2,7 @@ import createMiddleware from 'next-intl/middleware';
 import { NextResponse, type NextRequest } from 'next/server';
 import {routing} from './i18n/routing';
 import { isCrossSite } from './lib/formGuard';
+import { withoutTracking } from './lib/seo';
 
 const intl = createMiddleware(routing);
 
@@ -30,13 +31,23 @@ export default function proxy(request: NextRequest) {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
   if (path.startsWith('/api/')) return NextResponse.next();
+  // A page opened from a link with tracking tags (Instagram's utm_… and
+  // fbclid) moves to the same address without them, so the link a visitor
+  // copies or shares from the address bar stays short.
+  if (SAFE_METHODS.has(request.method)) {
+    const clean = withoutTracking(request.nextUrl);
+    if (clean) return NextResponse.redirect(clean, 308);
+  }
+  // Pages, including short links without a language part
+  // (/activities/<name>): those go on to the reader's language.
   return intl(request);
 }
 
 export const config = {
   matcher: [
-    // Internationalized pathnames
-    '/', '/(ar|en)/:path*',
+    // Pages, with or without a language part (not files, Next's own
+    // assets or Vercel's)
+    '/((?!api|_next|_vercel|.*\\..*).*)',
     // Server routes: every change is checked for forged cross-site requests
     '/api/:path*',
     // Common scanner probes outside them

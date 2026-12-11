@@ -278,8 +278,9 @@ test('Hub Activities: the whole picture shows, arrows slide to the next one, and
     const slides = section.locator('[data-slide]');
     await expect(slides).toHaveCount(total);
 
-    // Pictures are fitted inside their frame, never cropped.
-    await expect(slides.first().locator('img').last()).toHaveCSS('object-fit', 'contain');
+    // Pictures are fitted inside their frame, never cropped. (An activity
+    // another test approves has none, so look at one that has.)
+    await expect(slides.filter({ has: page.locator('img') }).first().locator('img').last()).toHaveCSS('object-fit', 'contain');
 
     // Only the one shown can be reached; the rest wait off to the side,
     // outside the carousel's window.
@@ -302,10 +303,68 @@ test('Hub Activities: the whole picture shows, arrows slide to the next one, and
 
   // Clicking the picture opens the activity, as its View Details button does.
   await page.goto('/en');
+  // Moves to the first one with a picture (the dots below go to each).
+  const all = page.locator('[data-slide]');
+  await all.first().scrollIntoViewIfNeeded();
+  const withPicture = await all.evaluateAll(els => els.findIndex(el => el.querySelector('img')));
+  await page.getByRole('button', { name: `Go to activity ${withPicture + 1}` }).click();
   const slide = page.locator('[data-slide]:not([inert])');
-  await slide.scrollIntoViewIfNeeded();
   const href = await slide.getByRole('link', { name: 'View Details' }).getAttribute('href');
   await slide.locator(`a[href="${href}"]`).filter({ has: page.locator('img') }).click();
   await page.waitForURL(`**${href}`);
+  expect(errors).toEqual([]);
+});
+
+test('links stay short: tracking tags come off, links without a language open in the reader’s', async ({ browser }) => {
+  const [activity] = ACTIVE_ACTIVITIES;
+  const en = await (await browser.newContext({ locale: 'en-US' })).newPage();
+  // The link from the Instagram bio: the tags go, the page stays.
+  await en.goto(`/en/activities/${activity.slug}?utm_source=ig&utm_medium=social&utm_content=link_in_bio&fbclid=PAZnRzaAWIv9FleHRuA2FlbQIxMQBw`);
+  await expect(en).toHaveURL(new RegExp(`/en/activities/${activity.slug}$`));
+  await expect(en.getByRole('heading', { name: activity.title }).first()).toBeVisible();
+  // Tags the site does read are kept.
+  await en.goto('/en/news?page=2&utm_source=x');
+  await expect(en).toHaveURL(/\/en\/news\?page=2$/);
+
+  // A short link opens in the reader's language.
+  await en.goto(`/activities/${activity.slug}`);
+  await expect(en).toHaveURL(new RegExp(`/en/activities/${activity.slug}$`));
+  const ar = await (await browser.newContext({ locale: 'ar-SA' })).newPage();
+  await ar.goto(`/activities/${activity.slug}?fbclid=abc`);
+  await expect(ar).toHaveURL(new RegExp(`/ar/activities/${activity.slug}$`));
+});
+
+test('share buttons copy the short link, and a shared link previews its own page', async ({ browser }) => {
+  const [activity] = ACTIVE_ACTIVITIES;
+  const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await context.newPage();
+  const errors = watchErrors(page);
+
+  // Arrived with tags: the copied link is still the short one.
+  await page.goto(`/en/activities/${activity.slug}?utm_source=ig&fbclid=abc`);
+  await page.getByRole('button', { name: 'Share Activity' }).click();
+  await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`https://jeddahhub.org/activities/${activity.slug}`);
+
+  // Its preview: its own title, line, picture and address.
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', activity.title);
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', activity.subtitle);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/logo\.png$/);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', `https://jeddahhub.org/en/activities/${activity.slug}`);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/en/activities/${activity.slug}$`));
+
+  await page.goto('/en/projects/green-jeddah');
+  await page.getByRole('button', { name: 'Share Initiative' }).click();
+  await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://jeddahhub.org/projects/green-jeddah');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/projects\/green-jeddah$/);
+
+  await page.goto(`/en/news/${PUBLISHED_POST.slug}`);
+  await page.getByRole('button', { name: 'Copy link' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`https://jeddahhub.org/news/${PUBLISHED_POST.slug}`);
+
+  // Pages without their own address no longer claim the homepage's.
+  await page.goto('/en/about');
+  await expect(page.locator('meta[property="og:url"]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

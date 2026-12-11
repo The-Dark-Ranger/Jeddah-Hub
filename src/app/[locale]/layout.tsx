@@ -14,7 +14,7 @@ import { THEME_INIT_SCRIPT, SPLASH_INIT_SCRIPT } from '@/lib/initScripts';
 import LangSwitchHandler from '@/components/LangSwitchHandler';
 import ScrollToTop from '@/components/ScrollToTop';
 import PageTransition from '@/components/PageTransition';
-import { SITE_URL, alternateLanguages } from '@/lib/seo';
+import { SITE_URL } from '@/lib/seo';
 import type { Metadata, Viewport } from 'next';
 import { Inter, Tajawal } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
@@ -62,9 +62,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: { default: title, template: `%s | Jeddah Hub` },
     description,
     icons: { icon: '/GSCJ.png', apple: '/GSCJ.png' },
-    alternates: { canonical: `/${locale}`, languages: alternateLanguages('/') },
+    // No canonical address or og:url here: every page would inherit the
+    // homepage's and look like a copy of it. Pages set their own (the
+    // homepage in page.tsx).
     openGraph: {
-      title, description, siteName: 'Jeddah Hub', url: `${SITE_URL}/${locale}`,
+      title, description, siteName: 'Jeddah Hub',
       locale: locale === 'ar' ? 'ar_SA' : 'en_US', type: 'website',
       images: [{ url: '/GSCJ.png' }],
     },

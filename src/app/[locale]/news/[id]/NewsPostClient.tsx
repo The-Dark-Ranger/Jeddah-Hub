@@ -12,7 +12,7 @@ import InitiativeGallery from '@/components/InitiativeGallery';
 import { useTranslations, useLocale } from 'next-intl';
 import styles from './Post.module.css';
 import { formatDate } from '@/lib/dates';
-import { SITE_URL } from '@/lib/seo';
+import { shareLink } from '@/lib/seo';
 import { errorReason } from '@/lib/types';
 import ErrorPanel from '@/components/ErrorPanel';
 
@@ -159,7 +159,7 @@ export default function NewsPostClient({ initial }: { initial?: NewsPostData }) 
   // Built from the post, not the address bar: the links are written on the
   // server too, where there is no address bar, and React doesn't correct them
   // afterwards, so they used to share nothing.
-  const shareUrl = post ? `${SITE_URL}/${locale}${newsPath(post)}` : '';
+  const shareUrl = post ? shareLink(newsPath(post)) : '';
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);

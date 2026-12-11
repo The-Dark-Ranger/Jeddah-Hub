@@ -5,7 +5,16 @@ which has the full description and how it was tested.
 
 ## December 2026
 
-### 9 December, night (not yet live)
+### 11 December (not yet live)
+- Short, clean links:
+  - A page opened from a link with tracking tags (Instagram's and Facebook's `utm_…` and `fbclid` on a link in a bio) moves to the same address without them, so what a visitor copies or shares stays short. Tags the site uses are kept.
+  - Links without a language part work, e.g. `jeddahhub.org/activities/funding-your-dreams`, and open in the reader's own language.
+  - The share buttons on activities, initiatives and news posts copy that short link (`jeddahhub.org/activities/<name>`, `/projects/<name>`, `/news/<name>`). Activities and initiatives used to copy the address bar, tracking tags and all.
+- Link previews (WhatsApp, Instagram, X, search results):
+  - Each activity and initiative shows its own title, line and picture (initiatives in the page's language) and its own address. Activities used to show the homepage's preview.
+  - Pages without an address of their own no longer claim the homepage's, so search engines no longer treat them as copies of it.
+
+### 9 December, night
 - Hub Activities on the homepage:
   - The whole picture shows, never cropped: it is fitted inside its frame, with a blurred copy of itself filling the rest of the frame.
   - Clicking the picture opens the activity's page, like **View Details**.

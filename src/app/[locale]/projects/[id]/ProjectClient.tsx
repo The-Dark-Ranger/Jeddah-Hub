@@ -10,7 +10,8 @@ import { useTranslations, useLocale } from 'next-intl';
 import styles from './Initiative.module.css';
 import InitiativeGallery from '@/components/InitiativeGallery';
 import { PLACEHOLDER_PROJECTS, CATEGORY_COLORS } from '@/lib/placeholderProjects';
-import { slugify } from '@/lib/slug';
+import { initiativePath, slugify } from '@/lib/slug';
+import { shareLink } from '@/lib/seo';
 import { useCategoryLabel } from '@/lib/categoryLabel';
 import { safeColor } from '@/lib/activityTypes';
 import { cssUrl } from '@/lib/sanitize';
@@ -205,9 +206,11 @@ export default function ProjectClient({ initial }: { initial?: InitiativeData })
   const getUserPhoto = (userId: string) => users.find(u => u.id === userId)?.photoURL || null;
 
   const fmtMonth = (d: Date) => formatDate(d, locale, { month: 'short', year: 'numeric' });
+  // The short link (jeddahhub.org/projects/<name>), not the address bar,
+  // which can carry tags from wherever the visitor came from.
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(initiative ? shareLink(initiativePath(initiative)) : window.location.href);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch { /* clipboard blocked */ }

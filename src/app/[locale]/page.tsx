@@ -11,7 +11,8 @@ import WaveDivider from '@/components/WaveDivider';
 import { HomeActivitySection, HomeFeaturedSection, HomeShapersSection } from '@/components/HomeSections';
 import WefSection from '@/components/WefSection';
 import PatternDivider from '@/components/PatternDivider';
-import { SITE_URL } from '@/lib/seo';
+import type { Metadata } from 'next';
+import { alternateLanguages, SITE_URL } from '@/lib/seo';
 
 const ORGANIZATION_JSON_LD = {
   '@context': 'https://schema.org',
@@ -38,6 +39,11 @@ const ORGANIZATION_JSON_LD = {
 /* Built once and served from the CDN, rebuilt at most every 60 seconds
  * and straight away when a dashboard edit refreshes the public data. */
 export const revalidate = 60;
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return { alternates: { canonical: `/${locale}`, languages: alternateLanguages('/') } };
+}
 
 export default function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   setRequestLocale(use(params).locale);

@@ -2,7 +2,7 @@ import { setRequestLocale } from 'next-intl/server';
 import type { Metadata } from 'next';
 import NewsPostClient, { type NewsPostData, type RelatedPost } from './NewsPostClient';
 import { getPublicProfiles, getPublishedBlogs } from '@/lib/publicData';
-import { alternateLanguages } from '@/lib/seo';
+import { alternateLanguages, SITE_URL } from '@/lib/seo';
 import { newsPath, slugify } from '@/lib/slug';
 
 /* A published post is loaded on the server so it arrives inside the page.
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description,
     alternates: { canonical: `/${locale}${path}`, languages: alternateLanguages(path) },
     openGraph: {
-      type: 'article', title, description,
+      type: 'article', siteName: 'Jeddah Hub', title, description, url: `${SITE_URL}/${locale}${path}`,
       images: typeof post.imageUrl === 'string' && post.imageUrl ? [post.imageUrl] : undefined,
     },
   };

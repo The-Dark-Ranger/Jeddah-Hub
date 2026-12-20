@@ -93,7 +93,8 @@
 
 .copyright { font-size: .8rem; color: var(--text-muted); }
 
-.legalLinks { display: flex; align-items: center; gap: .6rem; }
+.legalLinks { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 0 .6rem; }
+.legalLinks .link { white-space: nowrap; }
 .legalDivider { color: var(--border-color); font-size: .8rem; }
 
 /* ── Responsive ── */

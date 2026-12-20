@@ -4,23 +4,24 @@
  * reCAPTCHA, BotID), a growing wait after each failure, a lockout in the
  * browser and a limit on the server, and a choice not to stay signed in on
  * a shared device. Someone whose email address isn't confirmed yet gets the
- * link to confirm it here, and nothing else until they do. */
+ * link to confirm it here, and nothing else until they do. A forgotten
+ * password is replaced here too, through an emailed link. */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import {
-  applyActionCode, browserSessionPersistence, indexedDBLocalPersistence, sendEmailVerification, setPersistence,
-  signInWithEmailAndPassword, type User,
-} from 'firebase/auth';
+import { applyActionCode, signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
-import { useRouter } from '@/i18n/routing';
+import { Link, useRouter } from '@/i18n/routing';
 import PasswordInput from '@/components/PasswordInput';
 import { useLocale, useTranslations } from 'next-intl';
 import { getRecaptchaToken, recaptchaConfigured, preloadRecaptcha } from '@/lib/recaptcha';
-import { PASSWORD_FORM_HREF } from '@/lib/passwordForm';
+import { PASSWORD_FORM_HREF, setMustChangePassword } from '@/lib/passwordForm';
 import ThemeLogo from '@/components/ThemeLogo';
-import { isTemporaryPassword, MUST_CHANGE_PASSWORD_FLAG } from '@/lib/memberAccounts';
+import { isTemporaryPassword } from '@/lib/memberAccounts';
 import Honeypot from '@/components/Honeypot';
-import { KEEP_KEY, markActive, readKeep, takeSignOutReason, type SignOutReason } from '@/lib/sessionPolicy';
+import { markActive, readKeep, takeSignOutReason, type SignOutReason } from '@/lib/sessionPolicy';
+import ForgotPassword from './ForgotPassword';
+import ResetPassword from './ResetPassword';
+import { EMAIL_RE, errorCodeOf, keepSession, sendConfirmLink } from './signIn';
 import styles from './Login.module.css';
 
 /* Bot/brute-force deterrents on top of reCAPTCHA and Firebase's own
@@ -43,7 +44,6 @@ const MIN_FILL_MS = 1500;
 const LOCK_KEY = 'jh-login-lock';
 /** Seconds between "Send the link again" presses. */
 const RESEND_WAIT_S = 60;
-const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,63}$/;
 
 type LockState = { fails: number; until: number };
 function readLock(): LockState {
@@ -65,22 +65,6 @@ function nextAllowed(fails: number): number {
 
 /** The device's remembered choice never changes behind the page's back. */
 const noSubscribe = () => () => {};
-
-/** Emails the link that confirms the address, in the page's language: the
- *  hub's own email from jeddahhub.org (api/members/confirm-email), or
- *  Firebase's plainer one when that can't be sent. Too many requests is
- *  passed on as such: Firebase's email must not go around the limit. */
-async function sendConfirmLink(u: User, locale: string) {
-  const res = await fetch('/api/members/confirm-email', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await u.getIdToken()}` },
-    body: JSON.stringify({ locale }),
-  }).catch(() => null);
-  if (res?.ok) return;
-  if (res?.status === 429) throw Object.assign(new Error('too many requests'), { code: 'auth/too-many-requests' });
-  auth.languageCode = locale;
-  await sendEmailVerification(u, { url: `${window.location.origin}/${locale}/login` });
-}
 
 /** What happened to a confirmation link opened on this page. */
 type LinkState = 'checking' | 'confirmed' | 'invalid' | 'network';
@@ -109,6 +93,11 @@ export default function LoginPage() {
   const [confirmNote, setConfirmNote] = useState('');
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [resendAt, setResendAt] = useState(0);
+  // The card's content: signing in, asking for a reset link, or (from that
+  // link's one-time code) choosing a new password.
+  const [forgot, setForgot] = useState(false);
+  const [resetCode, setResetCode] = useState<string | null>(null);
+  const [resetDone, setResetDone] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const router = useRouter();
   const t = useTranslations('LoginPage');
@@ -138,11 +127,18 @@ export default function LoginPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const code = params.get('oobCode');
-    if (params.get('mode') !== 'verifyEmail' || !code) return;
+    const mode = params.get('mode');
+    if ((mode !== 'verifyEmail' && mode !== 'resetPassword') || !code) return;
     // The code works once: keep it out of the address bar and the history.
     const linkUrl = window.location.href;
     window.history.replaceState(null, '', window.location.pathname);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacting to the link in the address
+    if (mode === 'resetPassword') {
+      // Whoever is signed in here stays put until the password is saved.
+      signingIn.current = true;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacting to the link in the address
+      setResetCode(code);
+      return;
+    }
     setLinkState('checking');
     applyActionCode(auth, code)
       .then(async () => {
@@ -206,7 +202,7 @@ export default function LoginPage() {
       await sendConfirmLink(current, locale);
       setConfirmNote(t('confirmSent'));
     } catch (err) {
-      setConfirmNote((err as { code?: string } | null)?.code === 'auth/too-many-requests' ? t('errorTooMany') : t('errorGeneral'));
+      setConfirmNote(errorCodeOf(err) === 'auth/too-many-requests' ? t('errorTooMany') : t('errorGeneral'));
     }
   };
 
@@ -263,10 +259,7 @@ export default function LoginPage() {
       }
 
       // On a shared computer the session ends when the browser closes.
-      try { localStorage.setItem(KEEP_KEY, keepSignedIn ? '1' : '0'); } catch { /* storage blocked */ }
-      await setPersistence(auth, keepSignedIn ? indexedDBLocalPersistence : browserSessionPersistence)
-        .catch(() => setPersistence(auth, browserSessionPersistence))
-        .catch(() => { /* keep the default */ });
+      await keepSession(keepSignedIn);
       signingIn.current = true;
       const cred    = await signInWithEmailAndPassword(auth, cleanEmail, password);
       writeLock({ fails: 0, until: 0 });
@@ -279,17 +272,14 @@ export default function LoginPage() {
         await sendConfirmLink(cred.user, locale).catch(err => {
           // Say so, rather than leave them waiting for an email that isn't coming.
           setResendAt(0);
-          setConfirmNote((err as { code?: string } | null)?.code === 'auth/too-many-requests' ? t('errorTooMany') : t('errorGeneral'));
+          setConfirmNote(errorCodeOf(err) === 'auth/too-many-requests' ? t('errorTooMany') : t('errorGeneral'));
         });
         setLoading(false);
         return;
       }
-      // Remember (for this tab only) that the temporary password was used,
-      // so the dashboard can ask the member to change it.
-      try {
-        if (isTemporaryPassword(password)) sessionStorage.setItem(MUST_CHANGE_PASSWORD_FLAG, '1');
-        else sessionStorage.removeItem(MUST_CHANGE_PASSWORD_FLAG);
-      } catch { /* storage blocked */ }
+      // Remember on this device that the temporary password was used, so
+      // the dashboard asks the member to change it until they have.
+      setMustChangePassword(isTemporaryPassword(password));
       // Everyone starts on the Overview, which lists what is waiting for
       // them; a one-time password must be replaced first.
       router.push(isTemporaryPassword(password) ? PASSWORD_FORM_HREF : '/dashboard');
@@ -297,7 +287,7 @@ export default function LoginPage() {
       signingIn.current = false;
       // A failed password doesn't stay on screen.
       setPassword('');
-      const code = (err as { code?: string } | null)?.code ?? '';
+      const code = errorCodeOf(err);
       // A disabled account answers like a wrong password, so the page never
       // tells anyone which addresses have an account.
       if (code === 'auth/user-not-found' || code === 'auth/invalid-credential' || code === 'auth/wrong-password'
@@ -305,7 +295,7 @@ export default function LoginPage() {
         recordFailure();
         setError(t('errorInvalid'));
       } else if (code === 'auth/password-does-not-meet-requirements') {
-        // An older, too-short password: a curator sends a new one.
+        // An older, too-short password: the reset link replaces it.
         setError(t('errorPasswordRenew'));
       } else if (code === 'auth/too-many-requests') {
         setError(t('errorTooMany'));
@@ -327,12 +317,19 @@ export default function LoginPage() {
           <p className={styles.subtitle}>{t('subtitle')}</p>
         </div>
 
-        {endedReason && !pendingEmail && !linkState && (
+        {endedReason && !pendingEmail && !linkState && !forgot && !resetCode && (
           <p className={styles.notice} role="status">{t(`ended_${endedReason}`)}</p>
         )}
         {linkState && <p className={styles.notice} role="status">{t(`link_${linkState}`)}</p>}
 
-        {pendingEmail ? (
+        {resetCode ? (
+          <ResetPassword
+            code={resetCode}
+            onSignedIn={() => { window.location.reload(); }}
+            onAskAgain={() => { signingIn.current = false; setResetCode(null); setForgot(true); }}
+            onSignIn={address => { signingIn.current = false; setResetCode(null); setEmail(address); setResetDone(true); }}
+          />
+        ) : pendingEmail ? (
           <div className={styles.confirm} role="region" aria-labelledby="confirm-title">
             <h2 id="confirm-title" className={styles.confirmTitle}>{t('confirmTitle')}</h2>
             <p className={styles.confirmText}>{t('confirmText', { email: pendingEmail })}</p>
@@ -345,9 +342,12 @@ export default function LoginPage() {
             </button>
             <button type="button" className={styles.linkBtn} onClick={() => void logout()}>{t('confirmSignOut')}</button>
           </div>
+        ) : forgot ? (
+          <ForgotPassword initialEmail={email} onBack={() => setForgot(false)} />
         ) : (<>
+        {resetDone && <p className={styles.notice} role="status">{t('resetDone')}</p>}
         {error && (
-          <div className={styles.errorBox}>
+          <div className={styles.errorBox} role="alert">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="10"/>
               <line x1="15" y1="9" x2="9" y2="15"/>
@@ -375,7 +375,10 @@ export default function LoginPage() {
           </div>
 
           <div className={styles.field}>
-            <label className="form-label" htmlFor="login-password">{t('password')}</label>
+            <div className={styles.labelRow}>
+              <label className="form-label" htmlFor="login-password">{t('password')}</label>
+              <button type="button" className={styles.forgotLink} onClick={() => { setError(''); setForgot(true); }}>{t('forgotLink')}</button>
+            </div>
             <PasswordInput
               id="login-password"
               className="form-input"
@@ -405,6 +408,7 @@ export default function LoginPage() {
             {loading ? <span className={styles.spinner} /> : waitLeft > 0 ? t('waitButton', { seconds: waitLeft }) : t('signIn')}
           </button>
         </form>
+        <p className={styles.notMember}>{t('notMember')} <Link href="/become-a-shaper">{t('notMemberLink')}</Link></p>
         </>)}
       </div>
     </main>

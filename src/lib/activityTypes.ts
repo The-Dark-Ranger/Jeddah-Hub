@@ -1,5 +1,5 @@
 /** Shared between the curators' direct-write Hub Activities page and members'
- *  approval-gated My Hub Activities, plus the code that applies an approved
+ *  approval-gated My Activities, plus the code that applies an approved
  *  activity_change_requests payload: one place for the Hub Activity shape, so
  *  a proposal and a curator's own edit always agree on what an activity is. */
 import { isEmbedUrl } from '@/lib/embedPolicy';

@@ -5,7 +5,24 @@ which has the full description and how it was tested.
 
 ## December 2026
 
-### 11 December (not yet live)
+### 20 December (not yet live)
+- Signing in:
+  - **Forgot password?** on the sign-in page emails a link to choose a new password (once, within an hour). The page answers the same for any address, so it never shows who is a member. Until now only a curator could help.
+  - Changing a password, there or on My Profile, signs out the member's other devices at once and emails them a notice.
+  - The reminder to replace a one-time password now stays until it's done. Closing the tab used to end it.
+  - The page also points people who aren't members to Become a Shaper.
+- Emails: members are told what was decided about a join or leave request, a proposed initiative, an activity (with the reviewer's note) or a post, and when they're put on a team. Each is sent once, in English and Arabic.
+- Dashboard:
+  - The Overview has **Your Requests**: everything a member asked for and where it stands.
+  - The menu is in two groups, the member's own pages (My Hub) and their role's work (Management, Impact). Write a Post is now My Posts, My Hub Activities is My Activities, and Blog Posts is News Posts.
+  - A short footer (help, privacy, terms) instead of the public site's full one.
+  - In Arabic, team roles on the Overview are translated and the Quick Actions arrows no longer flip on hover. Post previews only end in … when something was cut.
+  - Removed the leftover Jeddah Retreat 2026 button.
+- Texts: My Profile points to Who We Are (there is no Our Shapers page), Become a Shaper no longer says both "rolling basis" and "once or twice a year", and «منسّق» and «خرّيج» are spelled one way throughout.
+- Public footer: a Member Login link (Dashboard when signed in).
+- Security: Next.js 16.5.3 and other updates within the same major versions, fixing the 2 open advisories (semver). npm audit: 0.
+
+### 11 December
 - Short, clean links:
   - A page opened from a link with tracking tags (Instagram's and Facebook's `utm_…` and `fbclid` on a link in a bio) moves to the same address without them, so what a visitor copies or shares stays short. Tags the site uses are kept.
   - Links without a language part work, e.g. `jeddahhub.org/activities/funding-your-dreams`, and open in the reader's own language.

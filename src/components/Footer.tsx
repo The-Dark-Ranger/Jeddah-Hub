@@ -2,14 +2,14 @@
 
 import { Link, usePathname } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
+import { useAuth } from '@/context/AuthContext';
 import ThemeLogo from './ThemeLogo';
 import WefLogo from './WefLogo';
 import PatternDivider from './PatternDivider';
 import styles from './Footer.module.css';
 
-// Computed at render time, and the page renders per-request rather than
-// being frozen into a static build, so this, and the current year below,
-// never go stale.
+// The Global Shapers Community's first year; the current one is read when
+// the page renders.
 const FOUNDING_YEAR = 2011;
 
 function FooterLink({ href, label, external }: { href: string; label: string; external?: boolean }) {
@@ -29,8 +29,12 @@ export default function Footer() {
   const tw = useTranslations('Wef');
   const pathname = usePathname();
   const currentYear = new Date().getFullYear();
-  // The join CTA is redundant on the page it links to and inside the dashboard.
-  const showCta = !pathname.startsWith('/become-a-shaper') && !pathname.startsWith('/dashboard');
+  const { user } = useAuth();
+  // Members at work need the way to help and the small print, not the
+  // public site's sections again: the dashboard gets the bottom bar only.
+  const inDashboard = pathname === '/dashboard' || pathname.startsWith('/dashboard/');
+  // The join CTA is redundant on the page it links to and where members sign in.
+  const showCta = !pathname.startsWith('/become-a-shaper') && !pathname.startsWith('/login');
 
   const EXPLORE_LINKS = [
     { href: '/',                label: tn('home') },
@@ -48,10 +52,12 @@ export default function Footer() {
   const COMMUNITY_LINKS = [
     { href: 'https://www.globalshapers.org', label: t('globalShapersLink'), external: true },
     { href: 'https://www.weforum.org',       label: t('wefLink'),           external: true },
+    user ? { href: '/dashboard', label: tn('dashboard') } : { href: '/login', label: tn('login') },
   ];
 
   return (
     <footer className={styles.footer}>
+      {!inDashboard && (<>
       <PatternDivider />
       {showCta && (
         <div className={styles.ctaBand}>
@@ -139,6 +145,8 @@ export default function Footer() {
         </div>
       </div>
 
+      </>)}
+
       {/* Bottom bar */}
       <div className={styles.bottomBar}>
         <div className={styles.bottomInner}>
@@ -148,6 +156,10 @@ export default function Footer() {
           </p>
           <div className={styles.bottomRight}>
             <nav className={styles.legalLinks} aria-label={t('legal')}>
+              {inDashboard && (<>
+                <FooterLink href="/contact" label={t('help')} />
+                <span className={styles.legalDivider} aria-hidden="true">·</span>
+              </>)}
               <FooterLink href="/privacy-policy" label={t('privacyPolicy')} />
               <span className={styles.legalDivider} aria-hidden="true">·</span>
               <FooterLink href="/terms-of-use" label={t('termsOfUse')} />

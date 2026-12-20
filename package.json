@@ -20,26 +20,26 @@
   "dependencies": {
     "@vercel/analytics": "2.0.1",
     "@vercel/speed-insights": "^2.1.1",
-    "botid": "^1.5.14",
+    "botid": "^1.5.16",
     "exceljs": "^4.4.0",
-    "firebase": "^13.4.0",
-    "firebase-admin": "^14.6.0",
+    "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0",
     "jose": "^6.3.1",
     "jszip": "^3.10.2",
-    "next": "^16.5.1",
-    "next-intl": "^4.17.1",
+    "next": "^16.5.3",
+    "next-intl": "^4.17.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",
-    "@playwright/test": "^1.65.2",
-    "@types/node": "^24.19.4",
-    "@types/react": "^19.3.3",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^16.5.1",
-    "typescript": "^5"
+    "eslint-config-next": "^16.5.3",
+    "typescript": "^5.9.3"
   },
   "overrides": {
     "postcss": "^8.5.18",

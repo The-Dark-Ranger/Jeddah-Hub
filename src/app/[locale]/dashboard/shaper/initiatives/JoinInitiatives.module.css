@@ -368,5 +368,5 @@
 .cardDesc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .cardMetaRow { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: auto; padding-top: .35rem; }
 .cardTeam { display: inline-flex; align-items: center; gap: .35rem; font-size: max(12px, .78rem); font-weight: 600; color: var(--text-muted); }
-.viewLink { font-size: .8rem; font-weight: 700; color: var(--primary-blue); }
+.viewLink { display: inline-flex; align-items: center; min-height: 32px; font-size: .8rem; font-weight: 700; color: var(--primary-blue); }
 .viewLink:hover { text-decoration: underline; }

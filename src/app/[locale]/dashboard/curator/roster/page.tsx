@@ -18,6 +18,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useTranslations } from 'next-intl';
 import { normalizeRole } from '@/lib/role';
 import { orNull } from '@/lib/partialLoad';
+import { notifyDecision } from '@/lib/notifyDecision';
 import { addToTeam, removeFromTeam } from '@/lib/teamChanges';
 import SearchSelect, { type SearchOption } from '@/components/dashboard/SearchSelect';
 import styles from './Roster.module.css';
@@ -204,6 +205,7 @@ export default function ManageRoster() {
         members: [...(i.members || []), { userId, role }],
         leads: lead ? withLead(i.leads, userId, true) : i.leads,
       }));
+      notifyDecision({ kind: 'team', id: initiativeId, userId });
       setTempRole('Member');
       setSelectedUser('');
     });
@@ -212,11 +214,15 @@ export default function ManageRoster() {
   const handleAcceptJoinRequest = (req: RosterJoinRequest) => attempt(`join:${req.id}`, 'accept the join request', async () => {
     const added = await addToTeam(req.initiativeId, req.userId, tx => tx.delete(doc(db, 'join_requests', req.id)));
     setJoinRequests(prev => prev.filter(r => r.id !== req.id));
-    if (added) patch(req.initiativeId, i => ({ members: [...(i.members || []), { userId: req.userId, role: 'Member' }] }));
+    if (added) {
+      patch(req.initiativeId, i => ({ members: [...(i.members || []), { userId: req.userId, role: 'Member' }] }));
+      notifyDecision({ kind: 'team', id: req.initiativeId, userId: req.userId });
+    }
   });
 
   const handleRejectJoinRequest = (reqId: string) => attempt(`join:${reqId}`, 'decline the join request', async () => {
     await updateDoc(doc(db, 'join_requests', reqId), { status: 'rejected' });
+    notifyDecision({ kind: 'join', id: reqId });
     setJoinRequests(prev => prev.filter(r => r.id !== reqId));
   });
 

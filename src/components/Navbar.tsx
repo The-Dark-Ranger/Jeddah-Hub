@@ -4,7 +4,7 @@
  * mobile drawer. Inside the dashboard the drawer holds the member's
  * dashboard pages (see lib/dashboardMenu) and one Home link back to the
  * public site, instead of the public site's sections. */
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { Fragment, useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link, usePathname, useRouter } from '@/i18n/routing';
 import { useTheme } from '@/context/ThemeContext';
@@ -340,9 +340,11 @@ export default function Navbar() {
                 </Link>
               </li>
             </ul>
-            <p className={styles.mobileGroupTitle} id="drawer-dashboard-title">{dashMenu.title}</p>
-            <ul className={styles.mobileLinks + ' ' + styles.mobileDashLinks} aria-labelledby="drawer-dashboard-title">
-              {dashMenu.items.map((item, i) => {
+            {dashMenu.groups.map((group, g) => (
+            <Fragment key={group.title}>
+            <p className={styles.mobileGroupTitle} id={`drawer-group-${g}`}>{group.title}</p>
+            <ul className={styles.mobileLinks + ' ' + styles.mobileDashLinks} aria-labelledby={`drawer-group-${g}`}>
+              {group.items.map((item, i) => {
                 const here = isDashboardPage(item.href, pathname);
                 return (
                   <li key={item.href + item.label} style={{ '--i': i + 1 } as React.CSSProperties}>
@@ -360,6 +362,8 @@ export default function Navbar() {
                 );
               })}
             </ul>
+            </Fragment>
+            ))}
           </>
         ) : (
           <ul className={styles.mobileLinks}>

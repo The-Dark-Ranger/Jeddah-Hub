@@ -3,26 +3,20 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/routing';
-import { MUST_CHANGE_PASSWORD_FLAG } from '@/lib/memberAccounts';
-import { PASSWORD_FORM_HREF, showPasswordForm } from '@/lib/passwordForm';
+import { mustChangePassword, PASSWORD_FORM_HREF, showPasswordForm } from '@/lib/passwordForm';
 import styles from './DefaultPasswordBanner.module.css';
 
 /** Shown across the dashboard while the member is still signed in with the
  *  temporary password a curator's account creation gave them. */
-const readFlag = () => {
-  if (typeof window === 'undefined') return false;
-  try { return sessionStorage.getItem(MUST_CHANGE_PASSWORD_FLAG) === '1'; } catch { return false; }
-};
-
 export default function DefaultPasswordBanner() {
   const t = useTranslations('Dashboard');
   const pathname = usePathname();
   // Read straight away (the dashboard only renders in the browser), so the
   // banner is there from the first frame instead of pushing the page down.
-  const [show, setShow] = useState(readFlag);
+  const [show, setShow] = useState(mustChangePassword);
 
   useEffect(() => {
-    const read = () => setShow(readFlag());
+    const read = () => setShow(mustChangePassword());
     window.addEventListener('jh-password-changed', read);
     return () => window.removeEventListener('jh-password-changed', read);
   }, []);

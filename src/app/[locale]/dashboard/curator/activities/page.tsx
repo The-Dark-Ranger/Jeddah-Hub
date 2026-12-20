@@ -29,31 +29,11 @@ import { useBusy } from '@/components/dashboard/useBusy';
 import { useSaveFailed } from '@/components/dashboard/useSaveFailed';
 import { orNull } from '@/lib/partialLoad';
 import ActivityResponsesModal from './ActivityResponsesModal';
+import { notifyDecision } from '@/lib/notifyDecision';
 import ActivityReview from './ActivityReview';
 import styles from './Activities.module.css';
 import { errorCode, type Proposal } from '@/lib/types';
 import { intlLocale } from '@/lib/dates';
-
-const RETREAT_PREFILL: Partial<ActivityFormData> = {
-  eyebrow: 'Annual Gathering',
-  title: 'Jeddah Retreat 2026',
-  subtitle: 'Where Cultures Meet',
-  description: 'A 2.5-day cultural and connection-focused gathering hosted by the Jeddah Hub for Shapers from the Kingdom and around the world.',
-  date: 'April 23–25, 2026',
-  location: 'Jeddah, Saudi Arabia',
-  ctaText: 'Explore the Retreat',
-  ctaUrl: 'https://jeddahretreat.com',
-  highlights: [
-    { name: 'Al-Balad', tag: 'Heritage District' },
-    { name: 'teamLab', tag: 'Immersive Art' },
-    { name: 'Marbat Dhaban', tag: 'Coastal Experience' },
-    { name: 'Corniche', tag: 'Waterfront' },
-    { name: 'Red Sea Museum', tag: 'Museum' },
-    { name: 'Taibat Alhijaz', tag: 'Restaurant' },
-  ],
-  active: true,
-  kind: 'activity',
-};
 
 type ArchiveFilter = 'active' | 'archived' | 'all';
 
@@ -232,11 +212,13 @@ export default function ActivitiesPage() {
     }
     batch.update(doc(db, 'activity_change_requests', req.id), reviewFields('approved', note));
     await batch.commit();
+    notifyDecision({ kind: 'activity', id: req.id });
     finishReview();
   }
 
   async function declineRequest(req: ActivityChangeRequest, note: string) {
     await updateDoc(doc(db, 'activity_change_requests', req.id), reviewFields('declined', note));
+    notifyDecision({ kind: 'activity', id: req.id });
     finishReview();
   }
 
@@ -414,11 +396,8 @@ export default function ActivitiesPage() {
         <div className={styles.emptyState}>
           <p className={styles.emptyTitle}>{t('noActivities')}</p>
           <p className={styles.emptyDesc}>{t('createFirstActivity')}</p>
-          <button type="button" className={styles.prefillBtn} onClick={() => setEditor({ editing: null, initial: activityToForm(RETREAT_PREFILL) })}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
-            </svg>
-            {t('prefillRetreat')}
+          <button type="button" className={styles.prefillBtn} onClick={() => setEditor({ editing: null, initial: emptyForm() })}>
+            {t('newActivityBtn')}
           </button>
         </div>
       ) : visible.length === 0 ? (

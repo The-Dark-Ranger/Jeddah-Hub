@@ -15,8 +15,7 @@ import PageTransition from '@/components/PageTransition';
 import DefaultPasswordBanner from '@/components/dashboard/DefaultPasswordBanner';
 import CharterSignBanner from '@/components/dashboard/CharterSignBanner';
 import { SIGNING_ROLES, useCharterStatus } from '@/lib/charterSignature';
-import { MUST_CHANGE_PASSWORD_FLAG } from '@/lib/memberAccounts';
-import { PASSWORD_FORM_HREF } from '@/lib/passwordForm';
+import { mustChangePassword, PASSWORD_FORM_HREF } from '@/lib/passwordForm';
 import ThemeLogo from '@/components/ThemeLogo';
 import styles from './DashboardLayout.module.css';
 import { roleStyle } from '@/lib/roleColors';
@@ -27,49 +26,44 @@ import { isDashboardPage, publishDashboardMenu } from '@/lib/dashboardMenu';
 /** A menu entry: where it goes, its label (Dashboard messages) and icon. */
 interface NavItem { href: string; label: string; icon: DashIconName }
 
-/** Each role's menu, in order. Every list starts with the Overview (what is
- * waiting for them) and their own pages, and ends with the Community
- * Charter, which every member should be able to find; Sign Out follows as
- * the last item. Initiative leads who aren't curators also get the Roster. */
-function menuFor(role: string, leadsATeam: boolean): { title: string; items: NavItem[] } {
+/** Each role's menu, in groups: every member's own pages first ("My Hub",
+ * starting with the Overview and ending with the Community Charter), then
+ * the work that comes with the role. Initiative leads who aren't curators
+ * also get their teams. Sign Out follows as the last item. */
+function menuFor(role: string, leadsATeam: boolean): { title: string; items: NavItem[] }[] {
   const isCurator = role === 'curator' || role === 'vice_curator';
   const isImpact  = role === 'impact_officer';
   const isShaper  = role === 'shaper' || role === 'alumni';
-  const ownPages: NavItem[] = [
+  const own: NavItem[] = [
     { href: '/dashboard', label: 'overview', icon: 'grid' },
-    { href: '/dashboard/shaper/profile', label: 'myProfile', icon: 'profile' },
-    { href: '/dashboard/shaper/my-projects', label: 'profileActiveProjects', icon: 'folder' },
     { href: '/dashboard/shaper/calendar', label: 'calendar', icon: 'calendar' },
-    ...(!isCurator && leadsATeam ? [{ href: '/dashboard/curator/roster', label: 'roster', icon: 'people' } as NavItem] : []),
+    { href: '/dashboard/shaper/my-projects', label: 'profileActiveProjects', icon: 'star' },
+    ...(!isCurator && leadsATeam ? [{ href: '/dashboard/curator/roster', label: 'myTeamsRoster', icon: 'people' } as NavItem] : []),
+    ...(isShaper ? [
+      { href: '/dashboard/shaper/initiatives', label: 'joinInitiatives', icon: 'search' },
+      { href: '/dashboard/shaper/activities', label: 'myActivitiesTitle', icon: 'ticket' },
+    ] as NavItem[] : []),
+    // Reviewers write from the page where they review everyone's posts.
+    ...(!isCurator && !isImpact ? [{ href: '/dashboard/shaper/blogs', label: 'myPosts', icon: 'pen' } as NavItem] : []),
+    { href: '/dashboard/shaper/profile', label: 'myProfile', icon: 'profile' },
+    { href: '/dashboard/shaper/charter', label: 'communityCharter', icon: 'book' },
   ];
-  const charter: NavItem = { href: '/dashboard/shaper/charter', label: 'communityCharter', icon: 'book' };
-  if (isCurator) return { title: 'management', items: [
-    ...ownPages,
+  const groups = [{ title: 'myHub', items: own }];
+  if (isCurator) groups.push({ title: 'management', items: [
     { href: '/dashboard/curator/members', label: 'roleAssignments', icon: 'person' },
     { href: '/dashboard/curator/initiatives', label: 'initiatives', icon: 'folder' },
     { href: '/dashboard/curator/roster', label: 'roster', icon: 'people' },
+    { href: '/dashboard/curator/activities', label: 'activitiesTitle', icon: 'ticket' },
     { href: '/dashboard/curator/blogs', label: 'blogs', icon: 'pen' },
     { href: '/dashboard/curator/messages', label: 'messages', icon: 'mail' },
-    { href: '/dashboard/curator/activities', label: 'activitiesTitle', icon: 'calendar' },
     { href: '/dashboard/curator/exports', label: 'exportEmails', icon: 'download' },
-    charter,
-  ] };
-  if (isImpact) return { title: 'impact', items: [
-    ...ownPages,
+  ] });
+  if (isImpact) groups.push({ title: 'impact', items: [
     { href: '/dashboard/curator/initiatives', label: 'initiatives', icon: 'folder' },
+    { href: '/dashboard/curator/activities', label: 'activitiesTitle', icon: 'ticket' },
     { href: '/dashboard/impact/blogs', label: 'blogs', icon: 'pen' },
-    { href: '/dashboard/curator/activities', label: 'activitiesTitle', icon: 'calendar' },
-    charter,
-  ] };
-  if (isShaper) return { title: 'myHub', items: [
-    ...ownPages,
-    { href: '/dashboard/shaper/activities', label: 'myActivitiesTitle', icon: 'calendar' },
-    { href: '/dashboard/shaper/initiatives', label: 'joinInitiatives', icon: 'folder' },
-    { href: '/dashboard/shaper/blogs', label: 'writeBlog', icon: 'pen' },
-    charter,
-  ] };
-  // No role yet: their own pages and a blog post.
-  return { title: 'myHub', items: [...ownPages, { href: '/dashboard/shaper/blogs', label: 'writeBlog', icon: 'pen' }, charter] };
+  ] });
+  return groups;
 }
 
 export default function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -101,9 +95,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   // they've chosen their own (My Profile → Change password clears the flag).
   useEffect(() => {
     if (loading || !user) return;
-    let mustChange = false;
-    try { mustChange = sessionStorage.getItem(MUST_CHANGE_PASSWORD_FLAG) === '1'; } catch { /* storage blocked */ }
-    if (mustChange && !pathname.startsWith('/dashboard/shaper/profile')) {
+    if (mustChangePassword() && !pathname.startsWith('/dashboard/shaper/profile')) {
       router.replace(PASSWORD_FORM_HREF);
     }
   }, [loading, user, pathname, router]);
@@ -134,10 +126,8 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   const signedIn = !!user;
   useEffect(() => {
     if (!signedIn) return;
-    const menu = menuFor(menuRole, leadsATeam);
     publishDashboardMenu({
-      title: t(menu.title),
-      items: menu.items.map(i => ({ ...i, label: t(i.label) })),
+      groups: menuFor(menuRole, leadsATeam).map(g => ({ title: t(g.title), items: g.items.map(i => ({ ...i, label: t(i.label) })) })),
       signOut: () => { void handleLogout(); },
     });
     return () => publishDashboardMenu(null);
@@ -160,7 +150,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   if (!user) return null;
 
   const role = normalizeRole(user.role);
-  const nav  = menuFor(role, leadsATeam);
+  const groups = menuFor(role, leadsATeam);
 
   return (
     <div className={styles.layout}>
@@ -178,10 +168,11 @@ export default function DashboardShell({ children }: { children: React.ReactNode
         </div>
 
         <nav className={styles.nav} aria-label={t('dashboardNav')}>
-          <div className={styles.navGroup}>
-            <span className={styles.navGroupTitle}>{t(nav.title)}</span>
-            <ul className={styles.navList}>
-              {nav.items.map(item => (
+          {groups.map((group, g) => (
+          <div className={styles.navGroup} key={group.title}>
+            <span className={styles.navGroupTitle} id={`nav-${group.title}`}>{t(group.title)}</span>
+            <ul className={styles.navList} aria-labelledby={`nav-${group.title}`}>
+              {group.items.map(item => (
                 <li key={item.href + item.label}>
                   <Link
                     href={item.href}
@@ -194,14 +185,17 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                 </li>
               ))}
               {/* Sign Out sits with the rest of the menu, last for every role. */}
-              <li>
-                <button onClick={handleLogout} className={styles.navLink + ' ' + styles.signOutLink}>
-                  <DashIcon name="signOut" />
-                  {t('signOut')}
-                </button>
-              </li>
+              {g === groups.length - 1 && (
+                <li>
+                  <button onClick={handleLogout} className={styles.navLink + ' ' + styles.signOutLink}>
+                    <DashIcon name="signOut" />
+                    {t('signOut')}
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
+          ))}
         </nav>
       </aside>
 

@@ -106,6 +106,14 @@ export async function requireUnconfirmedCaller(req: NextRequest): Promise<{ uid:
   return caller?.email ? { uid: caller.uid, email: caller.email } : null;
 }
 
+/** Verifies the request's Bearer ID token, whatever the caller's role; also
+ *  says when they signed in (seconds). Session revocations are in the
+ *  database, so a route using this alone must not give access to anything. */
+export async function requireSignedIn(req: NextRequest): Promise<{ uid: string; email: string | null; authTime: number } | null> {
+  const idToken = bearerToken(req);
+  return idToken ? verifyIdToken(idToken) : null;
+}
+
 /** Verifies the request's Bearer ID token and checks the caller's stored role is one of `allowedRoles`. */
 export async function requireRole(req: NextRequest, allowedRoles: string[]): Promise<VerifiedCaller | null> {
   const idToken = bearerToken(req);

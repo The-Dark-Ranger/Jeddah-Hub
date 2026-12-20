@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { decisionEmail } from '../../src/lib/emails/decision';
+import { passwordReset } from '../../src/lib/emails/password';
+import { TEST_PASS_TOKEN } from '../../src/lib/serverRecaptcha';
 import { expectNoSidewaysScroll, isInViewport, PEOPLE, signIn, UPLOAD_FILE, watchErrors } from './helpers';
 
 /** Answers "are you sure?" pop-ups with yes. */
@@ -229,7 +232,7 @@ test.describe('changing a password', () => {
     await page.locator('#pw-new').fill('A-new-password-1');
     await page.locator('#pw-confirm').fill('A-new-password-1');
     await page.getByRole('button', { name: 'Update password' }).click();
-    await expect(page.getByText('Password updated.')).toBeVisible();
+    await expect(page.getByText('Password updated.', { exact: false })).toBeVisible();
     await expect(banner).toHaveCount(0);
   });
 });
@@ -719,4 +722,167 @@ test('the curators\' Initiatives page lists every initiative, dated or not', asy
   await page.goto('/en/dashboard/curator/initiatives');
   await expect(page.getByRole('heading', { name: 'Green Jeddah' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /Load Default Initiatives/i })).toHaveCount(0);
+});
+
+/** A member's ID token, as their browser would send it. */
+async function tokenOf(who: { email: string; password: string }): Promise<string> {
+  const res = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: who.email, password: who.password, returnSecureToken: true }),
+  });
+  return (await res.json()).idToken;
+}
+const testDb = () => getFirestore(getApps()[0] ?? initializeApp({ projectId: PROJECT }));
+
+test.describe('a forgotten password', () => {
+  test('the emailed link sets a new password, signs in, and ends every other session', async ({ page, request, browser }) => {
+    const who = PEOPLE.leaver;
+    const NEW = 'A-fresh-password-9';
+    const errors = watchErrors(page);
+    // Signed in elsewhere, which must end.
+    const other = await (await browser.newContext()).newPage();
+    await signIn(other, who);
+    await page.waitForTimeout(1_100); // a later second than that sign-in
+
+    try {
+      // No Resend key in a test run: the page has Firebase send the link.
+      await page.route('**/api/members/forgot-password', route => route.fulfill({ status: 503, json: {} }));
+      await page.goto('/en/login');
+      await page.locator('#login-email').fill(who.email);
+      await page.getByRole('button', { name: 'Forgot password?' }).click();
+      await expect(page.locator('#forgot-email')).toHaveValue(who.email);
+      await page.getByRole('button', { name: 'Send the Link' }).click();
+      await expect(page.getByRole('heading', { name: 'Check Your Inbox' })).toBeVisible();
+
+      const { oobCodes } = await (await request.get(`http://127.0.0.1:9099/emulator/v1/projects/${PROJECT}/oobCodes`)).json();
+      const code = (oobCodes as { email: string; requestType: string; oobCode: string }[]).filter(c => c.email === who.email && c.requestType === 'PASSWORD_RESET').at(-1)!.oobCode;
+      const link = `/en/login?mode=resetPassword&oobCode=${encodeURIComponent(code)}`;
+      await page.goto(link);
+      await expect(page.getByRole('heading', { name: 'Choose a New Password' })).toBeVisible();
+      await expect(page).not.toHaveURL(/oobCode/);
+      await page.locator('#reset-new').fill(NEW);
+      await page.locator('#reset-again').fill('something-else');
+      await page.getByRole('button', { name: 'Save and Sign In' }).click();
+      await expect(page.getByText("The two passwords don't match.")).toBeVisible();
+      await page.locator('#reset-again').fill(NEW);
+      const told = page.waitForResponse('**/api/members/password-changed');
+      await page.getByRole('button', { name: 'Save and Sign In' }).click();
+      expect((await told).status()).toBe(200);
+      await page.waitForURL(/\/dashboard/);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('Leo');
+
+      await other.reload();
+      await other.waitForURL(/\/login/, { timeout: 20_000 });
+
+      // The link worked once.
+      const late = await (await browser.newContext()).newPage();
+      await late.goto(link);
+      await expect(late.getByText('This link has expired or has already been used', { exact: false })).toBeVisible();
+      await late.getByRole('button', { name: 'Send a New Link' }).click();
+      await expect(late.locator('#forgot-email')).toBeVisible();
+      expect(errors.filter(e => !e.includes('503'))).toEqual([]);
+    } finally {
+      const { getAuth } = await import('firebase-admin/auth');
+      await getAuth(getApps()[0] ?? initializeApp({ projectId: PROJECT })).updateUser(who.uid, { password: who.password });
+    }
+  });
+
+  test('asking for a link says nothing about who is a member, and needs the checks', async ({ request }) => {
+    const ask = (data: object) => request.post('/api/members/forgot-password', { data });
+    const ok = { token: TEST_PASS_TOKEN, elapsedMs: 5000, website: '' };
+    const member = await ask({ ...ok, email: PEOPLE.shaper.email });
+    const stranger = await ask({ ...ok, email: 'nobody@example.com' });
+    expect(member.status()).toBe(stranger.status());
+    expect(await member.json()).toEqual(await stranger.json());
+    expect((await ask({ ...ok, email: 'not-an-email' })).status()).toBe(400);
+    expect((await ask({ ...ok, token: 'made-up', email: PEOPLE.shaper.email })).status()).toBe(400);
+    expect((await request.post('/api/members/password-changed', { data: {} })).status()).toBe(401);
+  });
+
+  test('the reminder to replace a one-time password outlives the tab', async ({ browser }) => {
+    const { getAuth } = await import('firebase-admin/auth');
+    const admin = getAuth(getApps()[0] ?? initializeApp({ projectId: PROJECT }));
+    const temp = { email: PEOPLE.leaver.email, password: 'Tmp-WXYZ-2345-ABCD' };
+    await admin.updateUser(PEOPLE.leaver.uid, { password: temp.password });
+    try {
+      const context = await browser.newContext();
+      const first = await context.newPage();
+      await signIn(first, temp);
+      await first.waitForURL(/profile#password/);
+      await first.close();
+      const second = await context.newPage();
+      await second.goto('/en/dashboard');
+      await second.waitForURL(/profile#password/);
+      await expect(second.getByRole('alert').filter({ hasText: 'one-time password' })).toBeVisible();
+    } finally {
+      await admin.updateUser(PEOPLE.leaver.uid, { password: PEOPLE.leaver.password });
+    }
+  });
+});
+
+test.describe('hearing about a decision', () => {
+  test('only someone who may decide can have it emailed, and only once it is decided', async ({ request }) => {
+    const db = testDb();
+    const base = { initiativeId: 'green-jeddah', userId: PEOPLE.signer.uid, requestedAt: new Date().toISOString() };
+    await db.doc('join_requests/waiting').set({ ...base, status: 'pending' });
+    await db.doc('join_requests/declined').set({ ...base, status: 'rejected' });
+    await db.doc('initiative_requests/declined').set({ title: 'Reading circles', proposedBy: PEOPLE.signer.uid, status: 'declined' });
+    const ask = async (who: { email: string; password: string } | null, data: object) => (await request.post('/api/requests/decided', {
+      data, headers: who ? { Authorization: `Bearer ${await tokenOf(who)}` } : {},
+    })).status();
+    try {
+      expect(await ask(null, { kind: 'join', id: 'declined' })).toBe(401);
+      // The team's lead, and a curator.
+      expect(await ask(PEOPLE.lead, { kind: 'join', id: 'declined' })).toBe(200);
+      expect(await ask(PEOPLE.curator, { kind: 'initiative', id: 'declined' })).toBe(200);
+      // Someone who doesn't lead it; a lead deciding a curator's kind of request.
+      expect(await ask(PEOPLE.shaper, { kind: 'join', id: 'declined' })).toBe(409);
+      expect(await ask(PEOPLE.lead, { kind: 'initiative', id: 'declined' })).toBe(409);
+      // Not decided yet; not on the team; nonsense.
+      expect(await ask(PEOPLE.curator, { kind: 'join', id: 'waiting' })).toBe(409);
+      expect(await ask(PEOPLE.curator, { kind: 'team', id: 'green-jeddah', userId: PEOPLE.newcomer.uid })).toBe(409);
+      expect(await ask(PEOPLE.curator, { kind: 'join', id: '../users/x' })).toBe(400);
+    } finally {
+      await Promise.all(['join_requests/waiting', 'join_requests/declined', 'initiative_requests/declined'].map(d => db.doc(d).delete()));
+    }
+  });
+
+  test('the emails carry both languages, the note, and never raw HTML from a title', () => {
+    const mail = decisionEmail({ decision: 'activity-declined', email: 'm@example.com', title: '<img src=x> Talk', note: 'Add a <b>date</b>' });
+    expect(mail.html).not.toContain('<img src=x>');
+    expect(mail.html).toContain('&lt;img src=x&gt; Talk');
+    expect(mail.html).toContain('Add a &lt;b&gt;date&lt;/b&gt;');
+    expect(mail.html).toContain('بخصوص نشاطك');
+    expect(mail.text).toContain('You can edit it and send it again.');
+    const reset = passwordReset({ lang: 'ar', email: 'm@example.com', name: '<i>Sara</i>', url: 'https://jeddahhub.org/ar/login?mode=resetPassword&oobCode=abc' });
+    expect(reset.html).toContain('dir="rtl"');
+    expect(reset.html).not.toContain('<i>Sara</i>');
+    expect(reset.text).toContain('oobCode=abc');
+  });
+
+  test('the Overview lists what a member asked for and where it stands, in their language', async ({ page }) => {
+    const db = testDb();
+    const at = new Date().toISOString();
+    await db.doc('join_requests/mine').set({ initiativeId: 'green-jeddah', userId: PEOPLE.shaper.uid, status: 'pending', requestedAt: at });
+    await db.doc('initiative_requests/mine').set({ title: 'Reading circles', proposedBy: PEOPLE.shaper.uid, status: 'approved', requestedAt: at, reviewedAt: at });
+    try {
+      const errors = watchErrors(page);
+      await signIn(page, PEOPLE.shaper);
+      const panel = page.getByRole('region', { name: 'Your Requests' });
+      await expect(panel.getByRole('link', { name: /Green Jeddah[\s\S]*Pending Review/ })).toHaveAttribute('href', '/en/dashboard/shaper/initiatives');
+      await expect(panel.getByRole('link', { name: /Reading circles[\s\S]*Approved/ })).toBeVisible();
+
+      // The dashboard's footer is the small print and a way to ask for help.
+      const footer = page.locator('footer');
+      await expect(footer.getByRole('link', { name: 'Help & Contact' })).toBeVisible();
+      await expect(footer.getByRole('heading')).toHaveCount(0);
+      expect(errors).toEqual([]);
+
+      await page.goto('/ar/dashboard');
+      await expect(page.getByRole('region', { name: 'طلباتك' })).toBeVisible();
+      await expect(page.getByText('عضو · البيئة')).toBeVisible();
+    } finally {
+      await Promise.all(['join_requests/mine', 'initiative_requests/mine'].map(d => db.doc(d).delete()));
+    }
+  });
 });

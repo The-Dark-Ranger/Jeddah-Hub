@@ -217,7 +217,7 @@ flowchart TD
     L[Initiative lead proposes<br/>or changes one for<br/>their initiative] --> R
     R -->|for the whole hub:<br/>Curator or Vice Curator| I
     R -->|tied to an initiative:<br/>also an Impact Officer| I
-    R -->|declined, with a note| N[The sender sees why on<br/>My Hub Activities and<br/>can fix it and send it again]
+    R -->|declined, with a note| N[The sender sees why on<br/>My Activities and<br/>can fix it and send it again]
     I --> H[Homepage activity section<br/>in the activity's colour,<br/>arrows when there are several]
     I --> P[/activities/name page/]
     P --> F{Registration<br/>open?}
@@ -229,7 +229,7 @@ flowchart TD
     FR --> E
 ```
 
-Any member can propose an activity or workshop from **My Hub Activities**, with
+Any member can propose an activity or workshop from **My Activities**, with
 the same full form a curator uses: text, photos, colour, dates, button,
 highlights, and registration and after-event forms. An unsent proposal stays on
 the member's device until it is sent. Nothing goes live until a reviewer
@@ -397,6 +397,8 @@ flowchart LR
         CS[/api/contact/send/]
         IN[/api/invite/]
         CE[/api/members/confirm-email/]
+        PW[/api/members/forgot-password<br/>and password-changed/]
+        DE[/api/requests/decided/]
     end
     subgraph Templates["src/lib/emails"]
         NL[newsletter.ts<br/>confirmation + welcome]
@@ -407,6 +409,10 @@ flowchart LR
     CS --> CT
     IN --> MB[invite email]
     CE --> CF[confirm.ts<br/>confirm your address]
+    PW --> PT[password.ts<br/>reset link + changed notice]
+    DE --> DT[decision.ts<br/>what was decided]
+    PT --> LY
+    DT --> LY
     NL --> LY
     CT --> LY
     CF --> LY
@@ -428,6 +434,9 @@ flowchart LR
 | Member invite | `members@` | The curator's dashboard language | Hub inbox |
 | Invite record | `members@` | English, to the hub inbox; never contains the password | n/a |
 | Confirm your email address | `members@` | The language of the sign-in page | Hub inbox |
+| Choose a new password | `members@` | The language of the sign-in page | Hub inbox |
+| Your password was changed | `members@` | The language of the page it was changed on | Hub inbox |
+| What was decided about your request | `members@` | English and Arabic together (a member's language isn't stored) | Hub inbox |
 
 - Every email has a plain-text version. The welcome email has a working
   unsubscribe link and one-click `List-Unsubscribe` headers (section 9).
@@ -439,6 +448,24 @@ flowchart LR
   straight on to the dashboard; on another device they are told it worked and
   asked to sign in. Only if Resend can't send does the page fall back to
   Firebase's own, plainer email.
+- **Forgotten password.** "Forgot password?" on the sign-in page calls
+  [`/api/members/forgot-password`](../src/app/api/members/forgot-password/route.ts).
+  It answers the same for every address and looks the account up after
+  answering, so it can't be used to find out who is a member (3 emails an
+  hour per address). The link opens `/{locale}/login?mode=resetPassword&oobCode=…`,
+  where the member chooses a password and is signed in. If Resend isn't set
+  up, the page falls back to Firebase's own email.
+- **A changed password**, from that link or My Profile, calls
+  [`/api/members/password-changed`](../src/app/api/members/password-changed/route.ts):
+  it signs out the member's other devices at once (`session_revocations`,
+  section 3) and emails them a notice.
+- **Decisions.** When a reviewer decides a join or leave request, a proposed
+  initiative, an activity or a post (or puts someone on a team), their
+  browser names the request to
+  [`/api/requests/decided`](../src/app/api/requests/decided/route.ts). The
+  server reads the outcome from the database, checks the reviewer may decide
+  it, and emails the member once. The Overview's **Your Requests** shows the
+  same outcomes.
 - The domain is set up for delivery: Resend's DKIM key and the `send.`
   return-path SPF record are published, and DMARC is `p=quarantine`: mail
   that claims to be from jeddahhub.org but fails those checks goes to spam.

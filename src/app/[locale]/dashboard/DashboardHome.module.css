@@ -183,11 +183,14 @@
   color: var(--primary-blue);
   transform: translateY(-50%) translateX(3px);
 }
+[dir="rtl"] .actionCard:hover .actionArrow { transform: translateY(-50%) translateX(-3px) rotate(180deg); }
 
 @media (max-width: 600px) {
   .statsGrid {
     grid-template-columns: repeat(2, 1fr);
   }
+  /* Three cards: the last takes the whole row instead of leaving a gap. */
+  .statCard:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
   .actionGrid {
     grid-template-columns: 1fr;
@@ -405,3 +408,13 @@
 .actionCard:hover .actionArrow { transform: translateX(3px); }
 [dir="rtl"] .actionCard:hover .actionArrow { transform: rotate(180deg) translateX(3px); }
 .actionCard { align-items: center; }
+
+/* "Your requests": where each one stands. */
+.requestState {
+  flex-shrink: 0; margin-inline-start: auto; padding: .2rem .65rem; border-radius: 999px;
+  font-size: max(12px, .75rem); font-weight: 700; white-space: nowrap;
+  color: var(--text-main); background: var(--background-alt); border: 1px solid var(--border-color);
+}
+.requestState[data-state="pending"]  { border-color: var(--warning); }
+.requestState[data-state="approved"] { border-color: var(--success); }
+.requestState[data-state="declined"] { border-color: var(--danger); }

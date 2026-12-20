@@ -1,15 +1,12 @@
 /* Shared by the browser and the /api/members/create-account route.
  *
  * Curator-created accounts start with a random one-time password
- * (generateTempPassword in firebaseAdmin.ts). Signing in with one sets
- * MUST_CHANGE_PASSWORD_FLAG, and the dashboard then keeps the member on
- * My Profile until they choose their own password. */
+ * (generateTempPassword in firebaseAdmin.ts). After signing in with one, the
+ * dashboard keeps the member on My Profile until they choose their own
+ * password (mustChangePassword in passwordForm.ts). */
 
 /** Minimum length for a member's own password. */
 export const PASSWORD_MIN = 8;
-
-/** sessionStorage flag set at sign-in when the password must be changed. */
-export const MUST_CHANGE_PASSWORD_FLAG = 'jh-default-pw';
 
 /** True for a password the member didn't choose: a one-time "Tmp-XXXX-XXXX-XXXX"
  *  password, or anything shorter than the minimum (older accounts were

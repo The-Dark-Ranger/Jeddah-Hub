@@ -9,9 +9,10 @@ import { useSyncExternalStore } from 'react';
 import type { DashIconName } from '@/components/dashboard/DashIcon';
 
 export interface DashboardMenuItem { href: string; label: string; icon: DashIconName }
+/** Pages that belong together, e.g. the member's own and their role's work. */
+export interface DashboardMenuGroup { title: string; items: DashboardMenuItem[] }
 export interface DashboardMenu {
-  title: string;
-  items: DashboardMenuItem[];
+  groups: DashboardMenuGroup[];
   signOut: () => void;
 }
 

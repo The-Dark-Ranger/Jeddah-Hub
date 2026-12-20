@@ -43,6 +43,7 @@ function menuFor(role: string, leadsATeam: boolean): { title: string; items: Nav
       { href: '/dashboard/shaper/initiatives', label: 'joinInitiatives', icon: 'search' },
       { href: '/dashboard/shaper/activities', label: 'myActivitiesTitle', icon: 'ticket' },
     ] as NavItem[] : []),
+    { href: '/dashboard/shaper/directory', label: 'directoryNav', icon: 'person' },
     // Reviewers write from the page where they review everyone's posts.
     ...(!isCurator && !isImpact ? [{ href: '/dashboard/shaper/blogs', label: 'myPosts', icon: 'pen' } as NavItem] : []),
     { href: '/dashboard/shaper/profile', label: 'myProfile', icon: 'profile' },

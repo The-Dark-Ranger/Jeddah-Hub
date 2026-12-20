@@ -4,6 +4,7 @@
  * mobile drawer. Inside the dashboard the drawer holds the member's
  * dashboard pages (see lib/dashboardMenu) and one Home link back to the
  * public site, instead of the public site's sections. */
+import dynamic from 'next/dynamic';
 import { Fragment, useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link, usePathname, useRouter } from '@/i18n/routing';
@@ -14,6 +15,14 @@ import DashIcon from '@/components/dashboard/DashIcon';
 import { isDashboardPage, useDashboardMenu } from '@/lib/dashboardMenu';
 import ThemeLogo from './ThemeLogo';
 import styles from './Navbar.module.css';
+
+const SiteSearch = dynamic(() => import('./SiteSearch'), { ssr: false });
+
+const SearchIcon = ({ size = 16 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <circle cx="11" cy="11" r="7.5"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>
+  </svg>
+);
 
 const MoonIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -64,6 +73,21 @@ export default function Navbar() {
   const lastScrollY  = useRef(0);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
   const drawerRef    = useRef<HTMLDivElement>(null);
+
+  const [searchOpen, setSearchOpen] = useState(false);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      // Not over a window that's already open (a form being filled in).
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      setMobileOpen(false);
+      setSearchOpen(open => !open);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   const closeMobile = useCallback(() => setMobileOpen(false), []);
 
@@ -237,6 +261,10 @@ export default function Navbar() {
 
         {/* Right controls: calendar (members) + theme + lang + login + hamburger */}
         <div className={styles.actions}>
+          <button type="button" className={styles.iconBtn + ' ' + styles.searchBtn} onClick={() => setSearchOpen(true)}
+            aria-label={t('search')} title={`${t('search')} (Ctrl K)`} aria-haspopup="dialog">
+            <SearchIcon />
+          </button>
           {user && <CalendarShortcut />}
           <button
             type="button"
@@ -299,6 +327,17 @@ export default function Navbar() {
         <span className={styles.progress} aria-hidden="true" />
       </nav>
 
+      {searchOpen && (
+        <SiteSearch
+          onClose={closeSearch}
+          pages={[
+            ...(user ? [{ href: '/dashboard', label: t('dashboard') }] : []),
+            ...NAV_LINKS, { href: '/activities', label: t('activities') },
+            ...(user ? [] : [{ href: '/login', label: t('login') }]),
+          ]}
+        />
+      )}
+
       {/* Backdrop */}
       <div
         className={styles.backdrop + (mobileOpen ? ' ' + styles.backdropOpen : '')}
@@ -325,6 +364,9 @@ export default function Navbar() {
             </div>
           </div>
         )}
+        <button type="button" className={styles.mobileSearch} onClick={() => { closeMobile(); setSearchOpen(true); }}>
+          <SearchIcon size={18} /> {t('search')}
+        </button>
         {dashMenu ? (
           <>
             <ul className={styles.mobileLinks}>

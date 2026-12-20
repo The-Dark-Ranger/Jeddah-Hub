@@ -13,6 +13,7 @@ const ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[number]['ch
   { path: '',                 changeFrequency: 'weekly',  priority: 1.0 },
   { path: '/about',           changeFrequency: 'monthly', priority: 0.8 },
   { path: '/projects',        changeFrequency: 'weekly',  priority: 0.9 },
+  { path: '/activities',      changeFrequency: 'weekly',  priority: 0.7 },
   { path: '/news',            changeFrequency: 'daily',   priority: 0.7 },
   { path: '/become-a-shaper', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/contact',         changeFrequency: 'yearly',  priority: 0.5 },

@@ -5,7 +5,7 @@
  * quick links, and what the public sees right now. */
 import { useAuth } from '@/context/AuthContext';
 import { Link } from '@/i18n/routing';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   collection, getDocs, getCountFromServer, query, where,
   updateDoc, doc, orderBy, limit,
@@ -24,6 +24,7 @@ import { intlLocale } from '@/lib/dates';
 import LoadFailed from '@/components/dashboard/LoadFailed';
 import UpcomingPanel from './UpcomingPanel';
 import MyRequestsPanel from './MyRequestsPanel';
+import GettingStarted, { gettingStartedDone } from './GettingStarted';
 import { teamRoleLabel } from '@/components/dashboard/TeamRoleSelect';
 import DashIcon, { type DashIconName } from '@/components/dashboard/DashIcon';
 
@@ -84,6 +85,9 @@ export default function DashboardHome() {
   const [stats, setStats] = useState<Stats>(NO_STATS);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   // Counts that couldn't be read (shown as "couldn't check", never as 0).
+  // New Shapers see the first steps instead of the profile nudge.
+  const [startedNow, setStartedNow] = useState(false);
+  const onStarted = useCallback(() => setStartedNow(true), []);
   const [failedStats, setFailedStats] = useState<Set<keyof Stats>>(new Set());
 
   const fetchStats = async () => {
@@ -393,7 +397,10 @@ export default function DashboardHome() {
         <HeroLine>{t('loggedInAs')} <HeroBadge>{roleLabel}</HeroBadge></HeroLine>
       </RoleHero>
 
-      <ProfileCompleteness user={user} t={t} />
+      {role === 'shaper' && !startedNow && !gettingStartedDone(user.uid)
+        ? <GettingStarted user={user} onDone={onStarted}
+            onInitiative={statsLoading ? null : failedStats.has('myProjects') || myInitiatives.length > 0} />
+        : <ProfileCompleteness user={user} t={t} />}
 
       {/* What is waiting for this member, queue by queue */}
       {waiting.length > 0 && (

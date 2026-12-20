@@ -255,6 +255,7 @@ export default function HomeActivity({ initial }: { initial?: Activity[] }) {
               </div>
             </div>
           )}
+          <p className={styles.allActivitiesRow}><Link href="/activities" className={styles.allActivities}>{t('allActivities')}</Link></p>
         </>
       ) : (
         <div className={styles.container}>
@@ -267,6 +268,7 @@ export default function HomeActivity({ initial }: { initial?: Activity[] }) {
             </div>
             <h2 className={styles.stayTunedTitle}>{t('stayTunedTitle')}</h2>
             <p className={styles.stayTunedDesc}>{t('stayTunedDesc')}</p>
+            <Link href="/activities" className={styles.allActivities}>{t('allActivities')}</Link>
           </div>
         </div>
       )}

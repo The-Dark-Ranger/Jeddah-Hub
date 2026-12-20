@@ -395,3 +395,11 @@
 @media (max-width: 900px) {
   .retreatSideArrow, .retreatCounter { display: none; }
 }
+
+/* The way to every activity, past ones included. */
+.allActivitiesRow { margin: 0; padding: 0 1.5rem 1.5rem; text-align: center; }
+.allActivities {
+  display: inline-flex; align-items: center; min-height: 40px; font-size: .92rem; font-weight: 700;
+  color: #fff; text-decoration: underline; text-underline-offset: 4px;
+}
+.allActivities:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }

@@ -40,7 +40,7 @@ const fresh = () => ({
 });
 let state = fresh();
 
-export interface FakeMail { to: string[]; subject: string; text: string }
+export interface FakeMail { to: string[]; subject: string; text: string; html: string; attachments?: { filename: string; content: string }[] }
 const mails: FakeMail[] = [];
 /** The mail service can't deliver here, to test what happens then. */
 export const REFUSED_ADDRESS = 'unconfirmed@example.org';
@@ -67,7 +67,7 @@ export function startFakeGoogle(): Promise<Server> {
     if (url.pathname === '/emails' && req.method === 'POST') {
       const mail = JSON.parse(await body(req)) as FakeMail;
       if (mail.to.includes(REFUSED_ADDRESS)) return json(500, { message: 'refused' });
-      mails.push({ to: mail.to, subject: mail.subject, text: mail.text });
+      mails.push({ to: mail.to, subject: mail.subject, text: mail.text, html: mail.html, attachments: mail.attachments });
       return json(200, { id: String(mails.length) });
     }
     if (url.pathname === '/__mails') return json(200, mails);

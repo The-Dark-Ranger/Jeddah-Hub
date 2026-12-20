@@ -71,10 +71,10 @@ export default function ActivityFormFields({ form, setForm, highlightsText, setH
 
       <div className={styles.formRow}>
         <div className={styles.field}>
-          <label htmlFor={`${formId}-date`} className={styles.label}>{t('activityDateLabel')}</label>
-          <input id={`${formId}-date`} className={styles.input} value={form.date}
-            onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
-            placeholder={t('activityDatePh')} />
+          <label htmlFor={`${formId}-startsAt`} className={styles.label}>{t('activityStartsLabel')}</label>
+          <input id={`${formId}-startsAt`} type="datetime-local" className={styles.input} value={form.startsAt} max="2100-12-31T23:59"
+            onChange={e => setForm(f => ({ ...f, startsAt: e.target.value.slice(0, 16) }))} aria-describedby={`${formId}-startsHint`} />
+          <p id={`${formId}-startsHint`} className={styles.fieldHint}>{t('activityStartsHint')}</p>
         </div>
         <div className={styles.field}>
           <label htmlFor={`${formId}-location`} className={styles.label}>{t('activityLocationLabel')}</label>
@@ -82,6 +82,14 @@ export default function ActivityFormFields({ form, setForm, highlightsText, setH
             onChange={e => setForm(f => ({ ...f, location: e.target.value }))}
             placeholder={t('activityLocationPh')} />
         </div>
+      </div>
+
+      <div className={styles.field}>
+        <label htmlFor={`${formId}-date`} className={styles.label}>{t('activityDateLabel')}</label>
+        <input id={`${formId}-date`} className={styles.input} value={form.date}
+          onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
+          placeholder={t('activityDatePh')} aria-describedby={`${formId}-dateHint`} />
+        <p id={`${formId}-dateHint`} className={styles.fieldHint}>{t('activityDateHint')}</p>
       </div>
 
       <div className={styles.formRow}>

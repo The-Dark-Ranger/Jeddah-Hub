@@ -2,7 +2,7 @@
 
 /* Shared blog editor and list used by the three Blogs dashboard pages. */
 import { useState, useEffect, useId } from 'react';
-import { collection, addDoc, getDocs, query, where, updateDoc, deleteDoc, doc } from 'firebase/firestore';
+import { collection, addDoc, deleteField, getDocs, query, where, updateDoc, deleteDoc, doc } from 'firebase/firestore';
 import { useTranslations } from 'next-intl';
 import { db } from '@/lib/firebase';
 import { UserProfile } from '@/lib/auth';
@@ -165,12 +165,14 @@ export default function BlogManager({ user }: { user: UserProfile }) {
         // Editing keeps the original author: a curator fixing someone's post
         // used to overwrite its author with themselves. Publishing it from
         // here dates it today, as the Publish button does.
-        const wasPublished = posts.find(p => p.id === editId)?.status === 'published';
+        const before = posts.find(p => p.id === editId);
+        const wasPublished = before?.status === 'published';
+        const returned = canReview && before?.status === 'pending_review' && status === 'draft';
         await updateDoc(doc(db, 'blogs', editId), status === 'published' && !wasPublished
-          ? { ...content_, createdAt: content_.updatedAt }
-          : content_);
-        // Someone else's post published from the editor: tell its author.
-        if (canReview && status === 'published' && !wasPublished) notifyDecision({ kind: 'post', id: editId });
+          ? { ...content_, createdAt: content_.updatedAt, ...(canReview ? { returnedAt: deleteField() } : {}) }
+          : { ...content_, ...(returned ? { returnedAt: content_.updatedAt } : {}) });
+        // Someone else's post decided from the editor: tell its author.
+        if (canReview && (returned || (status === 'published' && !wasPublished))) notifyDecision({ kind: 'post', id: editId });
       } else {
         await addDoc(collection(db, 'blogs'), {
           ...content_,
@@ -208,11 +210,12 @@ export default function BlogManager({ user }: { user: UserProfile }) {
   const handleStatusChange = async (id: string, newStatus: BlogPost['status']) => {
     // A post's date is the day it goes public, not the day its draft was
     // started; this also replaces any date its author's browser sent.
-    const change: Partial<BlogPost> = newStatus === 'published'
-      ? { status: newStatus, createdAt: new Date().toISOString() }
-      : { status: newStatus };
+    const now = new Date().toISOString();
+    const change: Partial<BlogPost> = newStatus === 'published' ? { status: newStatus, createdAt: now } : { status: newStatus };
+    // Noted on the post, so its author's Overview can show it came back.
+    const returned = newStatus === 'draft' && posts.find(p => p.id === id)?.status === 'pending_review';
     try {
-      await updateDoc(doc(db, 'blogs', id), change);
+      await updateDoc(doc(db, 'blogs', id), { ...change, ...(returned ? { returnedAt: now } : newStatus === 'published' ? { returnedAt: deleteField() } : {}) });
       setPosts(prev => prev.map(p => p.id === id ? { ...p, ...change } : p));
       // The outcome of a review; taking down a live post isn't one.
       if (posts.find(p => p.id === id)?.status === 'pending_review') notifyDecision({ kind: 'post', id });

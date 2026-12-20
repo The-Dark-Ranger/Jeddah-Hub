@@ -238,11 +238,13 @@ export default function ActivitiesPage() {
     });
     batch.update(doc(db, 'activity_requests', req.id), { status: 'approved', reviewedAt: new Date().toISOString() });
     await batch.commit();
+    notifyDecision({ kind: 'old-activity', id: req.id });
     finishReview();
   }
 
   async function declineLegacy(req: Proposal) {
     await updateDoc(doc(db, 'activity_requests', req.id), { status: 'declined', reviewedAt: new Date().toISOString() });
+    notifyDecision({ kind: 'old-activity', id: req.id });
     finishReview();
   }
 

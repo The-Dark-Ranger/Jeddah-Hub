@@ -436,6 +436,7 @@ flowchart LR
 | Confirm your email address | `members@` | The language of the sign-in page | Hub inbox |
 | Choose a new password | `members@` | The language of the sign-in page | Hub inbox |
 | Your password was changed | `members@` | The language of the page it was changed on | Hub inbox |
+| Activity registration, and the reminder the day before | `activities@` | The language of the page they registered on | Hub inbox |
 | What was decided about your request | `members@` | English and Arabic together (a member's language isn't stored) | Hub inbox |
 
 - Every email has a plain-text version. The welcome email has a working
@@ -470,6 +471,12 @@ flowchart LR
   server reads the outcome from the database, checks the reviewer may decide
   it, and emails the member once. The Overview's **Your Requests** shows the
   same outcomes.
+- **Activity reminders.** [`vercel.json`](../vercel.json) runs
+  [`/api/jobs/activity-reminders`](../src/app/api/jobs/activity-reminders/route.ts)
+  three times a day. It has no public address: only Vercel's scheduler can
+  start it. It finds activities starting tomorrow (Jeddah time) and emails
+  each registration once ([`activityReminders.ts`](../src/lib/activityReminders.ts)),
+  at most 250 a run. New schedules are off on previews.
 - The domain is set up for delivery: Resend's DKIM key and the `send.`
   return-path SPF record are published, and DMARC is `p=quarantine`: mail
   that claims to be from jeddahhub.org but fails those checks goes to spam.

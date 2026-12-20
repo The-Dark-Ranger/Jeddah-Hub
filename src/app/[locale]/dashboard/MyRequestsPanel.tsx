@@ -42,8 +42,10 @@ export default function MyRequestsPanel({ uid, titleOf }: { uid: string; titleOf
   }, [uid]);
 
   const rows = docs.flatMap(({ source, id, data }): Row[] => {
-    const state = stateOf(data.status);
-    const at = String(data.reviewedAt || data.requestedAt || data.updatedAt || data.createdAt || '');
+    // A post a reviewer sent back is a draft again, with the day it came back.
+    const returned = data.status === 'draft' && typeof data.returnedAt === 'string';
+    const state = returned ? 'declined' : stateOf(data.status);
+    const at = String((returned && data.returnedAt) || data.reviewedAt || data.requestedAt || data.updatedAt || data.createdAt || '');
     if (!state || (state !== 'pending' && now - (Date.parse(at) || 0) > MONTH_MS)) return [];
     // A published post is news, not a request; only its review shows here.
     const title = String(data.title || data.activityTitle || data.payload?.title || '')
@@ -69,7 +71,7 @@ export default function MyRequestsPanel({ uid, titleOf }: { uid: string; titleOf
                   {r.kind}{Date.parse(r.at) ? ` · ${new Date(r.at).toLocaleDateString(intlLocale(locale), { month: 'short', day: 'numeric' })}` : ''}
                 </span>
               </span>
-              <span className={styles.requestState} data-state={r.state}>{labels[r.state]}</span>
+              <span className={styles.requestState} data-state={r.state}>{r.icon === 'pen' && r.state === 'declined' ? t('requestReturned') : labels[r.state]}</span>
             </Link>
           </li>
         ))}

@@ -14,6 +14,7 @@ import { db } from '@/lib/firebase';
 import { useLocale, useTranslations } from 'next-intl';
 import { normalizeRole } from '@/lib/role';
 import { safeColor } from '@/lib/activityTypes';
+import { activityWhen } from '@/lib/activityTime';
 import { newsPath, slugify } from '@/lib/slug';
 import { useCategoryLabel } from '@/lib/categoryLabel';
 import type { UserProfile } from '@/lib/auth';
@@ -51,7 +52,7 @@ const countPending = async (name: string, ...filters: ReturnType<typeof where>[]
   (await getCountFromServer(query(collection(db, name), where('status', '==', 'pending'), ...filters))).data().count;
 
 interface LiveActivity {
-  id: string; title: string; slug?: string; date?: string; location?: string;
+  id: string; title: string; slug?: string; date?: string; startsAt?: string; location?: string;
   imageUrl?: string; color?: string; kind?: string; active?: boolean;
   createdAt?: { toMillis?: () => number };
 }
@@ -480,7 +481,7 @@ export default function DashboardHome() {
                       : <span className={styles.liveThumb + ' ' + styles.liveThumbEmpty} aria-hidden="true" />}
                     <span className={styles.liveText}>
                       <span className={styles.liveTitle}>{a.title}</span>
-                      <span className={styles.liveMeta}>{[a.date, a.location].filter(Boolean).join(' · ') || (a.kind === 'workshop' ? t('kindWorkshop') : t('kindActivity'))}</span>
+                      <span className={styles.liveMeta}>{[activityWhen(a, locale), a.location].filter(Boolean).join(' · ') || (a.kind === 'workshop' ? t('kindWorkshop') : t('kindActivity'))}</span>
                     </span>
                   </Link>
                 </li>

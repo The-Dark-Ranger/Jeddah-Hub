@@ -932,6 +932,37 @@ test.describe('hearing about a decision', () => {
     }
   });
 
+  test('a post sent back, with the button or from the editor, reaches its author; so does an old activity proposal', async ({ browser, request }) => {
+    const db = testDb();
+    const post = (title: string) => ({ title, content: 'Text', excerpt: '', tags: [], status: 'pending_review', authorId: PEOPLE.signer.uid, authorName: PEOPLE.signer.name, authorRole: 'shaper', createdAt: new Date().toISOString(), likedBy: [] });
+    await db.doc('blogs/back-button').set(post('Returned by button'));
+    await db.doc('blogs/back-editor').set(post('Returned in editor'));
+    await db.doc('activity_requests/old').set({ title: 'Old proposal', proposedBy: PEOPLE.signer.uid, status: 'declined' });
+    const texts = async () => (await mailsTo(PEOPLE.signer.email)).map(m => m.text).join(' ');
+    try {
+      const page = await (await browser.newContext()).newPage();
+      await signIn(page, PEOPLE.curator);
+      await page.goto('/en/dashboard/curator/blogs');
+      const row = (title: string) => page.locator('[class*="postItem"]', { hasText: title });
+      await row('Returned by button').getByRole('button', { name: 'Return to Author' }).click();
+      await expect(row('Returned by button').getByText('Draft', { exact: true })).toBeVisible();
+      await row('Returned in editor').getByRole('button', { name: 'Edit' }).click();
+      await page.getByLabel('Status').selectOption('draft');
+      await page.locator('form button[type="submit"]').click();
+      await expect(row('Returned in editor').getByText('Draft', { exact: true })).toBeVisible();
+      expect((await request.post('/api/requests/decided', { data: { kind: 'old-activity', id: 'old' }, headers: { Authorization: `Bearer ${await tokenOf(PEOPLE.curator)}` } })).status()).toBe(200);
+      for (const title of ['Returned by button', 'Returned in editor', 'Old proposal']) await expect.poll(texts).toContain(title);
+
+      const author = await (await browser.newContext()).newPage();
+      await signIn(author, PEOPLE.signer);
+      const panel = author.getByRole('region', { name: 'Your Requests' });
+      await expect(panel.getByRole('link', { name: /Returned by button[\s\S]*Returned$/ })).toBeVisible();
+      await expect(panel.getByRole('link', { name: /Returned in editor[\s\S]*Returned$/ })).toBeVisible();
+    } finally {
+      await Promise.all(['blogs/back-button', 'blogs/back-editor', 'activity_requests/old'].map(d => db.doc(d).delete()));
+    }
+  });
+
   test('the emails carry both languages, the note, and never raw HTML from a title', () => {
     const mail = decisionEmail({ decision: 'activity-declined', email: 'm@example.com', title: '<img src=x> Talk', note: 'Add a <b>date</b>' });
     expect(mail.html).not.toContain('<img src=x>');

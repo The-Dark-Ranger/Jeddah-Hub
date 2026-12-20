@@ -2,7 +2,8 @@
 
 /* One Hub Activity in a dashboard list: its photo, type, title, date, status
  * badges and whatever actions the page offers (passed as children). */
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { activityWhen } from '@/lib/activityTime';
 import { Link } from '@/i18n/routing';
 import { safeColor, type HubActivity } from '@/lib/activityTypes';
 import { slugify } from '@/lib/slug';
@@ -10,6 +11,7 @@ import styles from '@/app/[locale]/dashboard/curator/activities/Activities.modul
 
 export default function ActivityCard({ activity: a, children }: { activity: HubActivity; children: React.ReactNode }) {
   const t = useTranslations('Dashboard');
+  const when = activityWhen(a, useLocale());
   const accent = safeColor(a.color);
   return (
     <div
@@ -27,8 +29,8 @@ export default function ActivityCard({ activity: a, children }: { activity: HubA
           </div>
           <h2 className={styles.cardTitle}>{a.title}</h2>
           {a.subtitle && <p className={styles.cardSubtitle}>{a.subtitle}</p>}
-          {(a.date || a.location) && (
-            <p className={styles.cardMeta}>{[a.date, a.location].filter(Boolean).join(' · ')}</p>
+          {(when || a.location) && (
+            <p className={styles.cardMeta}>{[when, a.location].filter(Boolean).join(' · ')}</p>
           )}
         </div>
         <div className={styles.cardBadges}>

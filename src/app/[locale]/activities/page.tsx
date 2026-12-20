@@ -6,6 +6,7 @@ import { Link } from '@/i18n/routing';
 import WaveDivider from '@/components/WaveDivider';
 import { getInitiatives } from '@/lib/publicData';
 import { listedActivities, type ListedActivity } from '@/lib/listedActivities';
+import { activityWhen } from '@/lib/activityTime';
 import { safeColor } from '@/lib/activityTypes';
 import { sizedPhoto } from '@/lib/sanitize';
 import { activityPath } from '@/lib/slug';
@@ -34,6 +35,7 @@ export default async function ActivitiesPage({ params }: Params) {
 
   const card = (a: ListedActivity) => {
     const accent = safeColor(a.color);
+    const when = activityWhen(a, locale);
     return (
       <li key={a.id}>
         <Link href={activityPath(a)} className={styles.card} style={accent ? { '--activity-accent': accent } as React.CSSProperties : undefined}>
@@ -48,7 +50,7 @@ export default async function ActivitiesPage({ params }: Params) {
           <div className={styles.body}>
             <h3 className={styles.title}>{a.title}</h3>
             {(a.subtitle || a.description) && <span className={styles.text}>{a.subtitle || a.description}</span>}
-            {(a.date || a.location) && <span className={styles.meta}>{[a.date, a.location].filter(Boolean).join(' · ')}</span>}
+            {(when || a.location) && <span className={styles.meta}>{[when, a.location].filter(Boolean).join(' · ')}</span>}
           </div>
         </Link>
       </li>

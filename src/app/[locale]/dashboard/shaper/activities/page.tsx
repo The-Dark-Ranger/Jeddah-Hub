@@ -139,7 +139,10 @@ export default function MyHubActivitiesPage() {
 
   async function handleSubmit(form: ActivityFormData) {
     if (!editor) return;
-    const payload = form as unknown as Record<string, unknown>;
+    const payload: Record<string, unknown> = { ...form };
+    // Only sent when there is one, or one to clear.
+    const before = editor?.mode === 'change' ? editor.activity.startsAt : editor?.mode === 'new' ? '' : editor?.request.payload.startsAt;
+    if (!form.startsAt && !before) delete payload.startsAt;
     if (editor.mode === 'new') {
       await addDoc(collection(db, 'activity_change_requests'), newRequest('create', null, formInitiativeId, form.title, payload));
     } else if (editor.mode === 'change') {

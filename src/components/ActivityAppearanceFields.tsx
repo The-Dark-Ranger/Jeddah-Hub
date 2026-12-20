@@ -1,7 +1,8 @@
 'use client';
 
 /* Activity editor fields for the activity's look: cover photo, gallery and colour. */
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { activityWhen } from '@/lib/activityTime';
 import ImageUploader from '@/components/ImageUploader';
 import ColorPicker from '@/components/ColorPicker';
 import { safeColor, type ActivityFormData } from '@/lib/activityTypes';
@@ -17,6 +18,7 @@ interface Props {
  *  direct editor and the lead's request-for-approval editor. */
 export default function ActivityAppearanceFields({ form, setForm }: Props) {
   const t = useTranslations('Dashboard');
+  const when = activityWhen(form, useLocale());
   const accent = safeColor(form.color);
 
   const onImageChange = (key: 'imageUrl' | 'images', value: string) =>
@@ -55,8 +57,8 @@ export default function ActivityAppearanceFields({ form, setForm }: Props) {
             <div className={styles.previewBody}>
               {form.eyebrow && <p className={styles.previewEyebrow}>{form.eyebrow}</p>}
               <p className={styles.previewTitle}>{form.title || t('activityTitlePh')}</p>
-              {(form.date || form.location) && (
-                <p className={styles.previewMeta}>{[form.date, form.location].filter(Boolean).join(' · ')}</p>
+              {(when || form.location) && (
+                <p className={styles.previewMeta}>{[when, form.location].filter(Boolean).join(' · ')}</p>
               )}
               <span className={styles.previewBtn}>{form.ctaText || t('viewDetails')}</span>
             </div>

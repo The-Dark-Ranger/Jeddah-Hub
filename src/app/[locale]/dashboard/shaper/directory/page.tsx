@@ -48,7 +48,7 @@ export default function Directory() {
       .then(([profiles, initiatives]) => {
         setPeople(profiles.docs.map(d => ({ ...d.data(), id: d.id }) as Profile)
           .filter(p => p.displayName && p.hidden !== true && RANK.includes(normalizeRole(p.role))));
-        setTeams(initiatives.docs.map(d => ({ ...d.data(), id: d.id }) as Team).filter(i => !i.type && i.status === 'active'));
+        setTeams(initiatives.docs.map(d => ({ ...d.data(), id: d.id }) as Team).filter(i => !i.type && (!i.status || i.status === 'active')));
         setState('ready');
       })
       .catch(err => { console.error('[directory] load failed:', errorCode(err)); setState('failed'); });

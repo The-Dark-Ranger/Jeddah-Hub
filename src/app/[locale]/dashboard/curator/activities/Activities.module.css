@@ -278,3 +278,5 @@
 }
 .ratingSummaryScore { font-size: 1.1rem; font-weight: 800; color: #d98a00; }
 .ratingSummaryCount { margin-inline-start: auto; font-size: max(12px, .78rem); color: var(--text-muted); }
+
+.fieldHint { margin: .35rem 0 0; font-size: max(12px, .8rem); line-height: 1.5; color: var(--text-muted); }

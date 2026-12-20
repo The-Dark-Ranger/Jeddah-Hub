@@ -62,11 +62,13 @@ async function outcomeOf(db: Firestore, kind: string, id: string, userId: string
   }
 
   if (!reviewer) return null;
-  if (kind === 'initiative' || kind === 'activity') {
-    const r = await read(kind === 'initiative' ? 'initiative_requests' : 'activity_change_requests');
+  // 'old-activity': proposals still waiting from the retired form.
+  const REQUESTS = { initiative: 'initiative_requests', activity: 'activity_change_requests', 'old-activity': 'activity_requests' } as const;
+  if (kind === 'initiative' || kind === 'activity' || kind === 'old-activity') {
+    const r = await read(REQUESTS[kind]);
     if (!r || (r.status !== 'approved' && r.status !== 'declined')) return null;
     return {
-      decision: `${kind}-${r.status as 'approved' | 'declined'}`, to: text(r.proposedBy),
+      decision: `${kind === 'initiative' ? 'initiative' : 'activity'}-${r.status as 'approved' | 'declined'}`, to: text(r.proposedBy),
       title: text(r.title) || text(r.activityTitle) || text(r.payload?.title), note: text(r.reviewNote).slice(0, 1000) || undefined,
     };
   }

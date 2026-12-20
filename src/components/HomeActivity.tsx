@@ -4,7 +4,8 @@
    them sit side by side on a track that slides to the one shown. */
 import { useEffect, useRef, useState } from 'react';
 import { loadFirestore } from '@/lib/loadFirestore';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { activityWhen } from '@/lib/activityTime';
 import { Link } from '@/i18n/routing';
 import styles from '@/app/[locale]/Home.module.css';
 import WaveDivider from './WaveDivider';
@@ -21,6 +22,7 @@ export interface Activity {
   subtitle?: string;
   description?: string;
   date?: string;
+  startsAt?: string;
   location?: string;
   ctaText?: string;
   ctaUrl?: string;
@@ -35,6 +37,7 @@ export interface Activity {
 function ActivityCard({ activity, t, eager }: { activity: Activity; t: ReturnType<typeof useTranslations>; eager: boolean }) {
   const hasHighlights = (activity.highlights?.length ?? 0) > 0;
   const hasAside = hasHighlights || !!activity.imageUrl;
+  const when = activityWhen(activity, useLocale());
   const accent = safeColor(activity.color);
   const href = `/activities/${activity.slug || slugify(activity.title)}`;
 
@@ -55,12 +58,12 @@ function ActivityCard({ activity, t, eager }: { activity: Activity; t: ReturnTyp
           {activity.description && (
             <p className={styles.retreatDesc}>{activity.description}</p>
           )}
-          {(activity.date || activity.location) && (
+          {(when || activity.location) && (
             <div className={styles.retreatMeta}>
-              {activity.date && (
-                <span className={styles.retreatMetaItem}>{activity.date}</span>
+              {when && (
+                <span className={styles.retreatMetaItem}>{when}</span>
               )}
-              {activity.date && activity.location && (
+              {when && activity.location && (
                 <span className={styles.retreatMetaDot} />
               )}
               {activity.location && (

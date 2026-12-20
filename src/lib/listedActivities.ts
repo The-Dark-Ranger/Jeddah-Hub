@@ -1,7 +1,7 @@
 /* Which Hub Activities visitors can browse: those live on the homepage, and
  * past ones (archived). One a curator has only hidden is in neither list. */
 export interface ListedActivity {
-  id: string; title: string; subtitle?: string; description?: string; date?: string; location?: string;
+  id: string; title: string; subtitle?: string; description?: string; date?: string; startsAt?: string; location?: string;
   imageUrl?: string; color?: string; kind?: string; slug?: string;
 }
 

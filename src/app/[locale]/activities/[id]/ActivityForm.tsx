@@ -4,7 +4,7 @@
  * Sent to /api/activities/respond, which checks it for bots, validates every
  * answer against this form's questions and saves it to activity_responses. */
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { getRecaptchaToken, preloadRecaptcha } from '@/lib/recaptcha';
 import Honeypot from '@/components/Honeypot';
 import type { CustomForm, FormType } from '@/lib/activityTypes';
@@ -22,6 +22,7 @@ interface Props {
  *  curator's Activities dashboard reads them back per form. */
 export default function ActivityForm({ activityId, form, formType }: Props) {
   const t = useTranslations('ActivityPage');
+  const locale = useLocale();
   const isFeedback = formType === 'feedback';
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [name, setName] = useState('');
@@ -59,7 +60,7 @@ export default function ActivityForm({ activityId, form, formType }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           activityId, formType, answers, name: name.trim(), email: email.trim(),
-          recaptchaToken, website: honeypot, elapsedMs: Date.now() - openedAt,
+          locale, recaptchaToken, website: honeypot, elapsedMs: Date.now() - openedAt,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -124,7 +125,9 @@ export default function ActivityForm({ activityId, form, formType }: Props) {
             <div className={styles.field}>
               <label className={styles.label} htmlFor={`${idPrefix}-email`}>{t('yourEmail')} {askEmail === 'required' && '*'}</label>
               <input id={`${idPrefix}-email`} className={styles.input} type="email" autoComplete="email" inputMode="email" maxLength={200} required={askEmail === 'required'}
-                value={email} onChange={e => setEmail(e.target.value)} placeholder={t('yourEmailPh')} />
+                value={email} onChange={e => setEmail(e.target.value)} placeholder={t('yourEmailPh')}
+                aria-describedby={isFeedback ? undefined : `${idPrefix}-email-note`} />
+              {!isFeedback && <p id={`${idPrefix}-email-note`} className={styles.fieldNote}>{t('emailNote')}</p>}
             </div>
           )}
         </div>

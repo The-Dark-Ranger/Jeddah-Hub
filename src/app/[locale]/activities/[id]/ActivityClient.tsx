@@ -5,11 +5,12 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { loadFirestore } from '@/lib/loadFirestore';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Link, useRouter } from '@/i18n/routing';
 import WaveDivider from '@/components/WaveDivider';
 import { activityPath, slugify } from '@/lib/slug';
 import { shareLink } from '@/lib/seo';
+import { activityWhen, googleCalendarLink } from '@/lib/activityTime';
 import { safeColor, type CustomForm } from '@/lib/activityTypes';
 import InitiativeGallery from '@/components/InitiativeGallery';
 import ActivityForm from './ActivityForm';
@@ -28,6 +29,7 @@ export interface Activity {
   subtitle?: string;
   description?: string;
   date?: string;
+  startsAt?: string;
   location?: string;
   ctaText?: string;
   ctaUrl?: string;
@@ -49,6 +51,7 @@ export interface Activity {
 export default function ActivityClient({ initial }: { initial?: Activity | null }) {
   const { id: rawId } = useParams() as { id: string };
   const t = useTranslations('ActivityPage');
+  const locale = useLocale();
   const router = useRouter();
 
   const [activity, setActivity] = useState<Activity | null | 'loading'>(initial === undefined ? 'loading' : initial);
@@ -157,6 +160,8 @@ export default function ActivityClient({ initial }: { initial?: Activity | null 
       setTimeout(() => setCopied(false), 2000);
     } catch { /* clipboard blocked */ }
   };
+  const when = activityWhen(activity, locale);
+  const calendarLink = googleCalendarLink(activity, shareLink(activityPath(activity)));
   const accent = safeColor(activity.color);
   const gallery = Array.isArray(activity.images) ? activity.images.filter(Boolean) : [];
   const embedUrl = isEmbedUrl(activity.embedUrl) ? activity.embedUrl : null;
@@ -179,10 +184,10 @@ export default function ActivityClient({ initial }: { initial?: Activity | null 
           <h1 className={styles.title}>{activity.title}</h1>
           {activity.subtitle && <p className={styles.subtitle}>{activity.subtitle}</p>}
           {activity.description && <p className={styles.description}>{activity.description}</p>}
-          {(activity.date || activity.location) && (
+          {(when || activity.location) && (
             <div className={styles.meta}>
-              {activity.date && <span>{activity.date}</span>}
-              {activity.date && activity.location && <span className={styles.metaDot} />}
+              {when && <span>{when}</span>}
+              {when && activity.location && <span className={styles.metaDot} />}
               {activity.location && <span>{activity.location}</span>}
             </div>
           )}
@@ -216,10 +221,13 @@ export default function ActivityClient({ initial }: { initial?: Activity | null 
               <dt>{t('factType')}</dt>
               <dd>{activity.kind === 'workshop' ? t('kindWorkshop') : t('kindActivity')}</dd>
             </div>
-            {activity.date && (
+            {when && (
               <div className={styles.fact}>
                 <dt>{t('factDate')}</dt>
-                <dd>{activity.date}</dd>
+                <dd>
+                  {when}
+                  {calendarLink && <a href={calendarLink} target="_blank" rel="noopener noreferrer" className={styles.calendarLink}>{t('addToCalendar')}</a>}
+                </dd>
               </div>
             )}
             {activity.location && (

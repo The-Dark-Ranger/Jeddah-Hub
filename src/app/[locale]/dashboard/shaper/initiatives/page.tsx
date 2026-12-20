@@ -352,7 +352,7 @@ export default function JoinInitiatives() {
           return (
             <div key={init.id} className={styles.card}>
               <div className={styles.cardCover}>
-                <InitiativeCover src={init.imageUrl || init.images?.[0]} title={init.title} accent={init.color || '#0f5a9f'} />
+                <InitiativeCover src={init.imageUrl || init.images?.[0]} title={init.title} accent={init.color || '#0f5a9f'} fit sizes="380px" />
               </div>
               <div className={styles.cardBody}>
                 {init.category && <span className={styles.categoryPill}><CategoryLabel category={init.category} /></span>}

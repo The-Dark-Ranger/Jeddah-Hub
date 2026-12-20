@@ -16,7 +16,7 @@ test('hidden activities are never listed; archived ones are past', () => {
     a('old-but-live', { active: true, archived: true }), { id: 'initiative', title: 'Not an activity', active: true },
   ]);
   expect(current.map(x => x.id)).toEqual(['live']);
-  expect(past.map(x => x.id)).toEqual(['old', 'old-but-live']);
+  expect(past.map(x => x.id)).toEqual(['old-but-live']); // a hidden one stays hidden when archived too
 });
 
 test('search ranks titles first and forgives Arabic spelling', () => {
@@ -39,7 +39,8 @@ test('the Activities page lists live activities and opens them, in both language
       await page.goto(`/${locale}/activities`);
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
       for (const a of ACTIVE_ACTIVITIES) await expect(page.getByRole('heading', { name: a.title })).toBeVisible();
-      await expect(page.getByText('Interactive Demo')).toHaveCount(0); // hidden by a curator
+      await expect(page.getByText('Secret Draft')).toHaveCount(0); // hidden by a curator
+      await expect(page.getByRole('heading', { name: 'Interactive Demo' })).toBeVisible(); // visible and archived: a past event
       await expectNoSidewaysScroll(page);
     }
   }
@@ -56,7 +57,7 @@ test('search opens from the bar, the keyboard and the phone menu, and goes to wh
   // Nothing hidden or private is in what the browser downloads.
   const index = JSON.stringify(await (await request.get('/search-index.json')).json());
   expect(index).toContain('Green Jeddah');
-  expect(index).not.toContain('Interactive Demo');
+  expect(index).not.toContain('Secret Draft');
   expect(index).not.toMatch(/@|proposedBy|members|userId/);
 
   await page.setViewportSize({ width: 1366, height: 800 });

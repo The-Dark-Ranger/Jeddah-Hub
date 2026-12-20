@@ -14,3 +14,12 @@
   position: relative; font-size: clamp(2rem, 6vw, 3.2rem); font-weight: 800; letter-spacing: .02em;
   color: rgba(255, 255, 255, .95); text-shadow: 0 6px 24px rgba(0, 0, 0, .25);
 }
+
+/* The whole photo, never cropped (fit): fitted inside the frame, with a
+   blurred, darkened copy of itself filling the rest. */
+.fit { position: absolute; inset: 0; display: block; overflow: hidden; background: var(--background-alt); }
+.fitBackdrop {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  filter: blur(24px) saturate(1.15); opacity: .85; transform: scale(1.2);
+}
+.fitImg { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; padding: 4%; }

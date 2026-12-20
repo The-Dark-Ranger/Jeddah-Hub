@@ -17,6 +17,7 @@ import { safeColor } from '@/lib/activityTypes';
 import { cssUrl } from '@/lib/sanitize';
 import { formatDate } from '@/lib/dates';
 import ErrorPanel from '@/components/ErrorPanel';
+import InitiativeCover from '@/components/InitiativeCover';
 
 /** The initiative's story, in reading order. */
 const STORY = [
@@ -468,9 +469,9 @@ export default function ProjectClient({ initial }: { initial?: InitiativeData })
                 const cover = r.imageUrl || r.images?.[0];
                 return (
                   <Link key={r.id} href={'/projects/' + (r.slug || slugify(r.title))} className={styles.relatedCard}>
-                    {cover
-                      ? <img src={cover} alt="" className={styles.relatedImg} loading="lazy" />
-                      : <span className={styles.relatedImg} style={{ background: `linear-gradient(135deg, ${rColor}, ${rColor}88)` }} />}
+                    <span className={styles.relatedImg}>
+                      <InitiativeCover src={cover} title={rTitle} accent={rColor} fit sizes="(max-width: 640px) 100vw, 360px" />
+                    </span>
                     <span className={styles.relatedBody}>
                       {r.category && <span className={styles.relatedCat} style={{ color: rColor }}>{catLabel(r.category)}</span>}
                       <span className={styles.relatedName}>{rTitle}</span>

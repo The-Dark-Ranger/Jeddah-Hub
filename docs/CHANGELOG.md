@@ -5,6 +5,19 @@ the full description and how it was tested.
 
 ## December 2026
 
+### 21 December (not yet live)
+- Hub Activities, clearer switches:
+  - **Hidden** takes an activity off the whole site: the homepage, the Activities page, search, the sitemap, the calendar and its own page.
+  - **Move to past events** (archive) moves a visible activity from the homepage to Past Activities. It no longer hides it too.
+  - The dashboard labels each one Live, Past event or Hidden. The five activities archived before this were also hidden, so they stay off the site until **Show on site** is pressed.
+- **Activities** is in the bar and the phone menu. On small laptops the bar drops Home to fit, since the logo goes home.
+- Search: results are grouped (Pages, Initiatives, Activities, News) with filters and pictures, and what matched is marked. A word with one typo still matches. Before typing it shows what was opened recently, on this device only. It starts loading when the search button is pointed at.
+- Calendar: visible activities with a start date show as Public events (read-only, linked to their page). On wide screens an **Up next** panel sits beside the month and week.
+- Member Directory: a banner with the hub's numbers, cards in each role's colour, sorting (role, name, most initiatives), and a profile window with the whole bio, teams and links.
+- Initiative pictures, on the Initiatives page, its related initiatives and the dashboards, are shown whole and never cropped, over a blurred copy, with a sharper copy for high-resolution screens.
+- Fixed: on a short screen the dashboard sidebar squeezed the member card until the photo and name were cut off. Long names now wrap onto a second line.
+- Fixed: hovering the selected filter on Hub Activities hid its text.
+
 ### 20 December, documentation
 - README, How it works and the developer guide brought up to date with everything added since November: the calendar, interactive pages, search, the Member Directory, forgotten passwords, emails about decisions, and activity dates and reminders.
 

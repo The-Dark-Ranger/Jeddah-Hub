@@ -34,10 +34,12 @@ export default function ActivityCard({ activity: a, children }: { activity: HubA
           )}
         </div>
         <div className={styles.cardBadges}>
-          <span className={styles.badge + ' ' + (a.active ? styles.badgeActive : styles.badgeInactive)}>
-            {a.active ? t('activityActive') : t('activityInactive')}
+          {/* Where visitors find it (lib/listedActivities.ts). */}
+          <span className={styles.badge + ' ' + (!a.active ? styles.badgeInactive : a.archived ? styles.badgeArchived : styles.badgeActive)}
+            title={!a.active ? t('activityHiddenHint') : a.archived ? t('activityPastHint') : t('activityLiveHint')}>
+            {!a.active ? t('activityInactive') : a.archived ? t('activityPast') : t('activityActive')}
           </span>
-          {a.archived && <span className={styles.badge + ' ' + styles.badgeArchived}>{t('filterArchived')}</span>}
+          {!a.active && a.archived && <span className={styles.badge + ' ' + styles.badgeArchived}>{t('filterArchived')}</span>}
           {a.customForm?.enabled && (
             <span className={styles.badge + ' ' + (a.customForm.closed ? styles.badgeRegClosed : styles.badgeRegOpen)}>
               {a.customForm.closed ? t('regBadgeClosed') : t('regBadgeOpen')}

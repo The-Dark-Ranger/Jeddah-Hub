@@ -45,6 +45,7 @@ const LINK_ICONS: Record<string, string> = {
   '/': 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   '/about': 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
   '/projects': 'M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5',
+  '/activities': 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 12.2l1.1 2.2 2.4.4-1.75 1.7.4 2.4-2.15-1.1-2.15 1.1.4-2.4-1.75-1.7 2.4-.4z',
   '/news': 'M4 4h13a1 1 0 0 1 1 1v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zM18 8h2a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2M8 8h6M8 12h6M8 16h4',
   '/become-a-shaper': 'M12 3l2.5 5.5L20 9.5l-4 4 1 5.5-5-2.8L7 19l1-5.5-4-4 5.5-1z',
   '/contact': 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 7l9 6 9-6',
@@ -76,6 +77,7 @@ export default function Navbar() {
 
   const [searchOpen, setSearchOpen] = useState(false);
   const closeSearch = useCallback(() => setSearchOpen(false), []);
+  const warmSearch = useCallback(() => { void import('./SiteSearch').then(m => m.preloadSearch()).catch(() => {}); }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
@@ -205,6 +207,7 @@ export default function Navbar() {
     { href: '/',                label: t('home') },
     { href: '/about',           label: t('about') },
     { href: '/projects',        label: t('projects') },
+    { href: '/activities',      label: t('activities') },
     { href: '/news',            label: t('news') },
     { href: '/become-a-shaper', label: t('becomeShaper') },
     { href: '/contact',         label: t('contact') },
@@ -262,6 +265,8 @@ export default function Navbar() {
         {/* Right controls: calendar (members) + theme + lang + login + hamburger */}
         <div className={styles.actions}>
           <button type="button" className={styles.iconBtn + ' ' + styles.searchBtn} onClick={() => setSearchOpen(true)}
+            // Pointed at or focused: fetch the search and what it looks through, so it opens ready.
+            onPointerEnter={warmSearch} onFocus={warmSearch}
             aria-label={t('search')} title={`${t('search')} (Ctrl K)`} aria-haspopup="dialog">
             <SearchIcon />
           </button>
@@ -332,7 +337,7 @@ export default function Navbar() {
           onClose={closeSearch}
           pages={[
             ...(user ? [{ href: '/dashboard', label: t('dashboard') }] : []),
-            ...NAV_LINKS, { href: '/activities', label: t('activities') },
+            ...NAV_LINKS,
             ...(user ? [] : [{ href: '/login', label: t('login') }]),
           ]}
         />

@@ -239,3 +239,14 @@
   color: var(--role, var(--primary-blue));
   background: color-mix(in srgb, var(--role, var(--primary-blue)) 13%, transparent);
 }
+
+/* The sidebar is a fixed-height column: without this, a long menu squeezes
+   the card (it clips its contents) until the photo and name are cut off. */
+.userCard { flex-shrink: 0; min-height: 72px; padding: .85rem .9rem .85rem 1rem; }
+.userInfo { min-width: 0; flex: 1; }
+/* Long names wrap onto a second line instead of being cut short. */
+.userName {
+  white-space: normal; text-overflow: clip; line-height: 1.3; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.userCard .avatar, .userCard .avatarImg { width: 44px; height: 44px; }

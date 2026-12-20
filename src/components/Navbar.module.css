@@ -227,6 +227,15 @@
   .navLinks { gap: 1rem; }
   .link { font-size: .85rem; }
 }
+/* Seven links and the controls on a small laptop or a tablet held sideways.
+   The logo already goes home, so Home steps aside to make room. */
+@media (max-width: 1040px) {
+  .navLinks > li:first-child { display: none; }
+  .navLinks { gap: .75rem; }
+  .link { font-size: .82rem; }
+  .actions { gap: .4rem; }
+  .dashboardBtn, .loginBtn { padding: 0 .8rem; }
+}
 
 /* ── Phones and tablets (≤900px): fixed bar + menu drawer ──
    Keep in step with the matchMedia in Navbar.tsx and the .page-content

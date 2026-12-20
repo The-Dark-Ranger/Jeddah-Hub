@@ -5,7 +5,7 @@
 import { auth } from './firebase';
 
 export type DecidedItem =
-  | { kind: 'join' | 'leave' | 'initiative' | 'activity' | 'post'; id: string }
+  | { kind: 'join' | 'leave' | 'initiative' | 'activity' | 'old-activity' | 'post'; id: string }
   /** Someone added to an initiative's team; `id` is the initiative. */
   | { kind: 'team'; id: string; userId: string };
 

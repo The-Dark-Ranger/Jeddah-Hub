@@ -25,7 +25,7 @@ export async function sendActivityReminders(app: App, now = new Date()): Promise
   const found = await db.collection('initiatives')
     .where('startsAt', '>=', `${tomorrow}T00:00`).where('startsAt', '<=', `${tomorrow}T23:59`)
     .select('type', 'title', 'slug', 'date', 'startsAt', 'location', 'active', 'archived').get();
-  const activities = found.docs.filter(d => d.get('type') === 'hub_activity' && d.get('active') !== false && d.get('archived') !== true);
+  const activities = found.docs.filter(d => d.get('type') === 'hub_activity' && d.get('active') === true && d.get('archived') !== true);
 
   let sent = 0, failed = 0, left = 0;
   for (const doc of activities) {

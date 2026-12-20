@@ -2,7 +2,7 @@
  * before, and the date shown on the site. */
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { getApps, initializeApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { TEST_PASS_TOKEN } from '../../src/lib/serverRecaptcha';
 import { activityWhen, calendarFile, jeddahDay, startOf } from '../../src/lib/activityTime';
 import { mailsTo } from './fakeGoogle';
@@ -45,6 +45,9 @@ test('registering sends one confirmation with the date; the day before, one remi
   });
   await save(ACTIVITY, { startsAt: tomorrow });
   await save('hiddenactivity0001', { startsAt: tomorrow, active: false });
+  // Never switched on: not on the site, so nobody is reminded of it.
+  await save('unsetactivity00001', { startsAt: tomorrow });
+  await db().doc('initiatives/unsetactivity00001').update({ active: FieldValue.delete() });
   await save('lateractivity00001', { startsAt: `${jeddahDay(new Date(), 2)}T18:30` });
   try {
     expect((await register(request, 'sara@example.org')).status()).toBe(200);
@@ -67,6 +70,7 @@ test('registering sends one confirmation with the date; the day before, one remi
     await answer('feedback', 'feedback@example.org', { formType: 'feedback' });
     await answer('nomail', '');
     await answer('hidden', 'hidden@example.org', { activityId: 'hiddenactivity0001' });
+    await answer('unset', 'unset@example.org', { activityId: 'unsetactivity00001' });
     await answer('later', 'later@example.org', { activityId: 'lateractivity00001' });
     await answer('broken', 'unconfirmed@example.org'); // the mail service refuses this one
 
@@ -75,7 +79,7 @@ test('registering sends one confirmation with the date; the day before, one remi
     expect(one.sent + two.sent).toBe(1);
     expect(await subjects('early@example.org')).toEqual(['غداً: Reef & <b>Beach</b> day']);
     // Not those who registered today, gave feedback, or registered for something else.
-    for (const e of ['feedback@example.org', 'hidden@example.org', 'later@example.org']) expect(await subjects(e), e).toEqual([]);
+    for (const e of ['feedback@example.org', 'hidden@example.org', 'unset@example.org', 'later@example.org']) expect(await subjects(e), e).toEqual([]);
     expect(await subjects('sara@example.org')).toHaveLength(1);
     // The one that failed is tried again by the next run; nobody else is.
     expect((await db().doc('activity_responses/broken').get()).get('remindedFor')).toBeUndefined();
@@ -86,8 +90,8 @@ test('registering sends one confirmation with the date; the day before, one remi
     await run(request); await run(request);
     expect(await subjects('early@example.org')).toHaveLength(2);
   } finally {
-    const answers = await db().collection('activity_responses').where('activityId', 'in', [ACTIVITY, 'hiddenactivity0001', 'lateractivity00001']).get();
-    await Promise.all([...answers.docs.map(d => d.ref), ...[ACTIVITY, 'hiddenactivity0001', 'lateractivity00001'].map(i => db().doc(`initiatives/${i}`))].map(r => r.delete()));
+    const answers = await db().collection('activity_responses').where('activityId', 'in', [ACTIVITY, 'hiddenactivity0001', 'unsetactivity00001', 'lateractivity00001']).get();
+    await Promise.all([...answers.docs.map(d => d.ref), ...[ACTIVITY, 'hiddenactivity0001', 'unsetactivity00001', 'lateractivity00001'].map(i => db().doc(`initiatives/${i}`))].map(r => r.delete()));
   }
 });
 

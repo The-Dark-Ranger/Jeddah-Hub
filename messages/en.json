@@ -1162,7 +1162,8 @@
     "startInitiativeText": "Pick one you care about and ask to join.",
     "activityStartsLabel": "Starts (Jeddah time)",
     "activityStartsHint": "Everyone who registers with an email is reminded the day before.",
-    "activityDateHint": "Only if you want other wording than the start date, such as a date range."
+    "activityDateHint": "Only if you want other wording than the start date, such as a date range.",
+    "requestReturned": "Returned"
   },
   "CharterPage": {
     "eyebrow": "Global Shapers Community",

@@ -81,13 +81,18 @@ export default async function seed() {
   });
   await db.doc('initiatives/interactive-site').set({
     type: 'hub_activity', title: 'Interactive Site', slug: EMBED_SITE_SLUG, kind: 'workshop',
-    description: 'An activity showing a whole uploaded site.', active: false, embedUrl: `/api/embed/${EMBED_SITE_ID}`,
+    description: 'An activity showing a whole uploaded site.', active: true, archived: true, embedUrl: `/api/embed/${EMBED_SITE_ID}`,
     createdAt: '2026-01-01T00:00:00.000Z',
   });
   await db.doc('initiatives/interactive-demo').set({
     type: 'hub_activity', title: 'Interactive Demo', slug: EMBED_ACTIVITY_SLUG, kind: 'workshop',
-    description: 'An activity with its own interactive page.', active: false, embedUrl: `/api/embed/${EMBED_ID}`,
+    description: 'An activity with its own interactive page.', active: true, archived: true, embedUrl: `/api/embed/${EMBED_ID}`,
     createdAt: '2026-01-01T00:00:00.000Z',
+  });
+  // Hidden by a curator: on no public page, not even its own.
+  await db.doc('initiatives/secret-draft').set({
+    type: 'hub_activity', title: 'Secret Draft', slug: 'secret-draft', kind: 'activity', active: false,
+    description: 'Not ready yet.', startsAt: '2030-01-10T18:00', createdAt: '2026-01-01T00:00:00.000Z',
   });
   // Two live ones, so the homepage shows its activity carousel. The picture
   // is nearly square, so a frame that crops would cut its top and bottom.

@@ -15,13 +15,15 @@ tech stack and setup, see the [README](../README.md).
 - [10. Emails](#10-emails)
 - [11. Loading screen](#11-loading-screen)
 - [12. Shipping a change](#12-shipping-a-change)
+- [13. Hub calendar](#13-hub-calendar)
+- [14. Search and the Member Directory](#14-search-and-the-member-directory)
 - [Where data lives](#where-data-lives)
 
 ---
 
 ## 1. How a public page loads
 
-Public pages (Home, Who We Are, Initiatives, News, and each initiative,
+Public pages (Home, Who We Are, Initiatives, Activities, News, and each initiative,
 activity and post) get their content from the server, inside the page
 itself. The browser doesn't have to fetch it after loading, so content
 shows immediately on any phone or network.
@@ -138,6 +140,11 @@ proposals; for initiative leads, their teams' join and leave requests.
 Members who decide nothing don't get the list. A queue that couldn't be
 checked (a dropped connection) is named as such, never shown as empty.
 
+The Overview also shows the next calendar events (section 13), **Your
+Requests** (what the member asked for and where it stands) and, for a Shaper
+who hasn't finished them, **Getting Started**: complete your profile, sign the
+Charter, join an initiative.
+
 | Role | Can |
 |---|---|
 | Shaper / Alumni | Edit their profile, join or leave initiatives, propose initiatives and activities, write posts, sign the Charter |
@@ -166,7 +173,7 @@ is blocked (an ad blocker), the page says so instead of failing vaguely.
 - Every sign-in ends 14 days after the password was typed, on any device.
 - With "Keep me signed in" unticked (a shared computer), the session also ends
   after 30 minutes without activity and when the browser closes.
-- A new password from a curator, or a removal, writes the time to
+- A new password (the member's own or from a curator), or a removal, writes the time to
   `session_revocations/{uid}` ([`revokeSessions.ts`](../src/lib/revokeSessions.ts)).
   The rules refuse every sign-in from before it at once; open pages notice
   within minutes, or as soon as the tab is used again.
@@ -219,13 +226,17 @@ flowchart TD
     R -->|tied to an initiative:<br/>also an Impact Officer| I
     R -->|declined, with a note| N[The sender sees why on<br/>My Activities and<br/>can fix it and send it again]
     I --> H[Homepage activity section<br/>in the activity's colour,<br/>arrows when there are several]
+    I --> AL[Activities page:<br/>now running, and past ones]
+    AL --> P
     I --> P[/activities/name page/]
     P --> F{Registration<br/>open?}
     F -->|yes| V[Visitor fills the<br/>registration form] --> API[/api/activities/respond<br/>bot checks + answers validated/] --> AR[(activity_responses<br/>formType: registration)]
+    API -->|if they gave an email| CM[Confirmation email<br/>with a calendar file]
+    AR -->|the day before| RM[Reminder email]
     F -->|no| X[Closed notice]
     P --> FB{After-event form<br/>opened?}
     FB -->|yes| FV[Attendee rates the event<br/>and answers questions] --> API2[/api/activities/respond/] --> FR[(activity_responses<br/>formType: feedback)]
-    AR --> E[Curator views responses<br/>by tab and exports to Excel]
+    AR --> E[Responses viewed by tab<br/>and exported to Excel]
     FR --> E
 ```
 
@@ -251,6 +262,21 @@ limits, a hidden bot-trap field and minimum fill time, Vercel BotID, reCAPTCHA, 
 that the activity and form are on and open, every answer checked against
 that form's own questions (type, options, 1 to 5 ratings, lengths, required
 ones), and one response per email per form.
+
+**Hidden and archived.** Two separate switches
+([`listedActivities.ts`](../src/lib/listedActivities.ts)). Hidden (`active`
+false) takes an activity off every public page, its own included, and off
+search, the sitemap and the calendar. Archived moves a visible activity from
+the homepage to Past Activities.
+
+**Date and reminders.** An activity's start is a Jeddah date and time
+([`activityTime.ts`](../src/lib/activityTime.ts)). It gives the page its **Add to
+calendar** button, and decides when the reminder goes out (section 10). Without
+one, nobody is reminded.
+
+**Interactive page.** An activity can carry an uploaded HTML page or small site
+(`embeds`, below). It runs in a sandbox with no origin of its own, so it
+can't reach the site's sign-ins, cookies or data.
 
 ## 6. News posts
 
@@ -399,6 +425,7 @@ flowchart LR
         CE[/api/members/confirm-email/]
         PW[/api/members/forgot-password<br/>and password-changed/]
         DE[/api/requests/decided/]
+        AC[/api/activities/respond<br/>and the reminders job/]
     end
     subgraph Templates["src/lib/emails"]
         NL[newsletter.ts<br/>confirmation + welcome]
@@ -411,6 +438,8 @@ flowchart LR
     CE --> CF[confirm.ts<br/>confirm your address]
     PW --> PT[password.ts<br/>reset link + changed notice]
     DE --> DT[decision.ts<br/>what was decided]
+    AC --> AT[activity.ts<br/>confirmation + reminder]
+    AT --> LY
     PT --> LY
     DT --> LY
     NL --> LY
@@ -423,6 +452,7 @@ flowchart LR
     RS -->|contact@| HUBI([Hub inbox])
     RS -->|contact@| VIS([Visitor])
     RS -->|members@| MEM([Member])
+    RS -->|activities@| REG([Registrant])
 ```
 
 | Email | Sender | Language | Replies go to |
@@ -539,6 +569,47 @@ is the only one who can merge their own pull requests without an approval. After
 `npm run deploy:rules` publishes it to Firebase; run `npm run test:rules`
 first (see [DEVELOPMENT.md](DEVELOPMENT.md#security-rules)).
 
+## 13. Hub calendar
+
+```mermaid
+flowchart LR
+    M[Member adds or edits<br/>an event] -->|allowed by<br/>firestore.rules| E[(calendar_events)]
+    E --> S[/api/calendar/sync/]
+    S <-->|events, replies| G[The hub's<br/>Google Calendar]
+    G -->|invites, updates,<br/>cancellations| I([Invited members])
+    I -->|reply from their<br/>own calendar| G
+    G -->|the hub's own events,<br/>read-only on the site| S
+    S --> E
+    E --> D[Calendar page and<br/>What's next on the Overview]
+```
+
+- Any member can add hub and outside events, team members add their
+  initiative's, and leads its deadlines. Only a curator, vice curator or impact
+  officer can invite everyone in the hub.
+- A curator links the hub's Google account once
+  ([GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md)). Until then events still save, but
+  no invites are sent.
+- Visible Hub Activities with a start date show as read-only Public events,
+  linked to their page ([`store.ts`](../src/lib/calendar/store.ts)).
+- [`calendarGoogle.ts`](../src/lib/calendarGoogle.ts) copies events both ways.
+  The link's key is kept where no browser can read it.
+
+## 14. Search and the Member Directory
+
+**Search** ([`SiteSearch.tsx`](../src/components/SiteSearch.tsx)) opens from the
+bar, the phone menu or Ctrl/⌘ K. It loads
+[`/search-index.json`](../src/app/search-index.json/route.ts) when first opened:
+the title, a line of text and the address of each initiative, listed activity
+and published post. That is only what visitors can already see, kept by the CDN
+for a minute. Inside the dashboard it also finds the member's own pages.
+Results come grouped by kind, best first, and a word one typo away still
+matches ([`searchIndex.ts`](../src/lib/searchIndex.ts)). What the reader opened
+recently is kept on their device only.
+
+The **Member Directory** (Dashboard > Member Directory) lists people by name,
+role, initiative and bio. It reads `public_profiles` and the initiatives' teams,
+so it never shows an email address.
+
 ---
 
 ## Where data lives
@@ -552,6 +623,8 @@ first (see [DEVELOPMENT.md](DEVELOPMENT.md#security-rules)).
 | `blogs` | News posts | Everyone if published, otherwise the author and reviewers |
 | `media` | Uploaded photos, written only by `POST /api/media` (a real JPEG under 1 MB, a daily limit per member) and served by `/api/media/<id>` | Everyone, one photo at a time by its id; nobody can list them |
 | `calendar_events` | The hub calendar's events (Dashboard > Calendar), copied by the server into the hub's Google Calendar, which emails the invites ([`calendarGoogle.ts`](../src/lib/calendarGoogle.ts)); `replies` and `google` are written only by the server. Events copied the other way, from the hub's Google Calendar (`source: 'invite'`, with `imported`), are written only by the server; managers may only mark one `hidden` | Every member |
+| `calendar_settings` | Whether the hub's Google Calendar is linked, written only by the server | Every member |
+| `server_secrets` | The Google link's key | Nobody (server only) |
 | `calendar_seen` | When each member last looked at the calendar, so newer events show as New on any of their devices | Only that member |
 | `embeds` | Hub Activities' interactive pages: one HTML file, or a whole site that lists its files (`embed_files`) by path with the page it opens on. Written only by `POST /api/embed` (under 900 KB a page, a site's files all the member's own, a daily limit per member) and served by `/api/embed/<id>` (a site: `/api/embed/<id>/<path>`) inside a sandbox ([`embedPolicy.ts`](../src/lib/embedPolicy.ts)) that cuts them off from the site | Everyone, one page at a time by its id; nobody can list them |
 | `embed_files` | One file of an uploaded site (a page, script, style sheet, picture, font…), as bytes with its kind, written only by `POST /api/embed/file` (kinds in `EMBED_TYPES`, under 900 KB, a daily limit per member) | Everyone, one file at a time by its id; nobody can list them |

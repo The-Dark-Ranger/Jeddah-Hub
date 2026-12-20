@@ -51,8 +51,8 @@ async function dynamicRoutes(): Promise<MetadataRoute.Sitemap> {
       .flatMap(d => toEntries(`/projects/${d.slug || slugify(d.title || '')}`, lastModified, 'weekly', 0.6));
 
     const activities = initSnap.docs
-      .map(d => d.data() as { type?: string; slug?: string; title?: string })
-      .filter(d => d.type === 'hub_activity')
+      .map(d => d.data() as { type?: string; slug?: string; title?: string; active?: boolean })
+      .filter(d => d.type === 'hub_activity' && d.active === true)
       .flatMap(d => toEntries(`/activities/${d.slug || slugify(d.title || '')}`, lastModified, 'monthly', 0.5));
 
     const posts = blogSnap.docs

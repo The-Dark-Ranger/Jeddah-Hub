@@ -731,7 +731,7 @@ export default function ManageInitiatives() {
                 <div className={styles.colorBar} style={{ background: safeColor(init.color) }} />
               )}
               <div className={styles.cardImage}>
-                <InitiativeCover src={init.imageUrl} title={init.title} accent={fallbackColor} />
+                <InitiativeCover src={init.imageUrl} title={init.title} accent={fallbackColor} fit sizes="380px" />
               </div>
 
               <div className={styles.cardBody}>

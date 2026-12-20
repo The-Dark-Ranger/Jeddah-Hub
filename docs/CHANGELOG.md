@@ -1,23 +1,39 @@
 # Changelog
 
-What changed on the site, newest first. Each line links to its pull request,
-which has the full description and how it was tested.
+What changed on the site, newest first. Where a pull request is named, it has
+the full description and how it was tested.
 
 ## December 2026
 
-### 20 December, night (not yet live)
+### 21 December (not yet live)
+- Hub Activities, clearer switches:
+  - **Hidden** takes an activity off the whole site: the homepage, the Activities page, search, the sitemap, the calendar and its own page.
+  - **Move to past events** (archive) moves a visible activity from the homepage to Past Activities. It no longer hides it too.
+  - The dashboard labels each one Live, Past event or Hidden. The five activities archived before this were also hidden, so they stay off the site until **Show on site** is pressed.
+- **Activities** is in the bar and the phone menu. On small laptops the bar drops Home to fit, since the logo goes home.
+- Search: results are grouped (Pages, Initiatives, Activities, News) with filters and pictures, and what matched is marked. A word with one typo still matches. Before typing it shows what was opened recently, on this device only. It starts loading when the search button is pointed at.
+- Calendar: visible activities with a start date show as Public events (read-only, linked to their page). On wide screens an **Up next** panel sits beside the month and week.
+- Member Directory: a banner with the hub's numbers, cards in each role's colour, sorting (role, name, most initiatives), and a profile window with the whole bio, teams and links.
+- Initiative pictures, on the Initiatives page, its related initiatives and the dashboards, are shown whole and never cropped, over a blurred copy, with a sharper copy for high-resolution screens.
+- Fixed: on a short screen the dashboard sidebar squeezed the member card until the photo and name were cut off. Long names now wrap onto a second line.
+- Fixed: hovering the selected filter on Hub Activities hid its text.
+
+### 20 December, documentation
+- README, How it works and the developer guide brought up to date with everything added since November: the calendar, interactive pages, search, the Member Directory, forgotten passwords, emails about decisions, and activity dates and reminders.
+
+### 20 December, night ([#230](https://github.com/The-Dark-Ranger/Jeddah-Hub/pull/230))
 - Hub Activities have a real start date and time (Jeddah time) in the editor. The old free-text date is optional, for other wording such as a range. The page offers **Add to calendar**.
 - Registering with an email address sends a confirmation with the date, place and a calendar file, in the page's language.
 - **Reminders**: the day before, everyone who registered with an email gets one. A private job on Vercel (`schedules` in vercel.json) runs at about 10:00, 13:00 and 16:00 in Jeddah; the later runs retry what failed. Nobody is reminded twice unless the activity moves.
-- firestore.rules: members' proposals may carry the start date (deploy the rules with this change).
+- firestore.rules: members' proposals may carry the start date.
 
-### 20 December, evening (not yet live)
+### 20 December, evening ([#229](https://github.com/The-Dark-Ranger/Jeddah-Hub/pull/229))
 - **Activities page** (`/activities`): what the hub is running now, and past (archived) activities, which had no page once they left the homepage. Ones a curator only hid aren't listed. Linked from the homepage, the footer and each activity.
 - **Search**, from the bar, the phone menu or Ctrl/⌘ K: pages, initiatives, activities and posts, in both languages, and the member's own pages inside the dashboard. It reads `/search-index.json`, which holds only what visitors can already see.
 - **Member Directory** in every member's dashboard: find people by name, role, initiative or bio, with their teams and social links. It shows public profiles only, never an email address.
 - **Getting Started** on a Shaper's Overview: complete your profile, sign the Charter, join an initiative. Each step is ticked when done, and the list goes away when all are, or when hidden.
 
-### 20 December (not yet live)
+### 20 December ([#228](https://github.com/The-Dark-Ranger/Jeddah-Hub/pull/228))
 - Signing in:
   - **Forgot password?** on the sign-in page emails a link to choose a new password (once, within an hour). The page answers the same for any address, so it never shows who is a member. Until now only a curator could help.
   - Only a hub member's address gets that email; any other is refused without saying so. A network that keeps trying other addresses is ignored for a day and the hub inbox is told. The link's code stays out of server logs and visitor statistics, and passwords that are easy to guess are refused.
@@ -35,7 +51,7 @@ which has the full description and how it was tested.
 - Public footer: a Member Login link (Dashboard when signed in).
 - Security: Next.js 16.5.3 and other updates within the same major versions, fixing the 2 open advisories (semver). npm audit: 0.
 
-### 11 December
+### 11 December ([#227](https://github.com/The-Dark-Ranger/Jeddah-Hub/pull/227))
 - Short, clean links:
   - A page opened from a link with tracking tags (Instagram's and Facebook's `utm_…` and `fbclid` on a link in a bio) moves to the same address without them, so what a visitor copies or shares stays short. Tags the site uses are kept.
   - Links without a language part work, e.g. `jeddahhub.org/activities/funding-your-dreams`, and open in the reader's own language.
@@ -44,14 +60,14 @@ which has the full description and how it was tested.
   - Each activity and initiative shows its own title, line and picture (initiatives in the page's language) and its own address. Activities used to show the homepage's preview.
   - Pages without an address of their own no longer claim the homepage's, so search engines no longer treat them as copies of it.
 
-### 9 December, night
+### 9 December, night ([#226](https://github.com/The-Dark-Ranger/Jeddah-Hub/pull/226))
 - Hub Activities on the homepage:
   - The whole picture shows, never cropped: it is fitted inside its frame, with a blurred copy of itself filling the rest of the frame.
   - Clicking the picture opens the activity's page, like **View Details**.
   - Moving between activities slides the next one in while the last fades out, and the section's colour eases from one activity's colour to the next. The section keeps one height throughout, so the page below doesn't jump. With reduced motion turned on, it only fades.
 - GitHub: removed the old `feature/activity-html-embed` branch (an early draft of the interactive pages, done in #220). The preview link now follows the `Preview` branch.
 
-### 9 December, evening
+### 9 December, evening ([#225](https://github.com/The-Dark-Ranger/Jeddah-Hub/pull/225))
 - Security check of the whole site:
   - Every server route needs the right sign-in and role, has rate limits and checks what it's sent. External links are cleaned before they're shown, and the security headers are in place. 0 known vulnerabilities (npm audit), and no open code scanning, Dependabot or secret scanning alerts.
   - The interactive-page editor now shows only an uploaded page's own address (the database rules already allowed nothing else).
@@ -62,10 +78,10 @@ which has the full description and how it was tested.
   - Footer links, the World Economic Forum links on the homepage and the calendar's text buttons are now at least 24px tall to tap.
   - The dashboard's Overview has its own icon, so it doesn't look like the menu's Home link.
 
-### 9 December, later
+### 9 December, later ([#224](https://github.com/The-Dark-Ranger/Jeddah-Hub/pull/224))
 - Dashboard on phones and tablets: the strip of tabs under the bar is gone. Its pages are now in the bar's menu (☰), under the member's group name (Management, Impact, My Hub), with one **Home** link above them that goes back to the public site; there the menu shows the site's usual sections and the Dashboard button again. Sign Out sits at the bottom of the menu. On a desktop the sidebar is unchanged.
 
-### 9 December
+### 9 December ([#223](https://github.com/The-Dark-Ranger/Jeddah-Hub/pull/223))
 - Hub Activities: the leads of the initiative an activity belongs to can now read its registration and after-event responses too, like the member who created it: **View Responses** on Dashboard > My Hub Activities, read and mark read only, that activity's only (firestore.rules, with tests).
 
 ### 8 December, evening

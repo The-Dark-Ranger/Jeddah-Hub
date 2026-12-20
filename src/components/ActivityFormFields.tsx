@@ -119,6 +119,7 @@ export default function ActivityFormFields({ form, setForm, highlightsText, setH
           onChange={e => setForm(f => ({ ...f, active: e.target.checked }))} />
         {t('activityActiveLabel')}
       </label>
+      <p className={styles.fieldHint}>{t('activityVisibilityHint')}</p>
 
       <RegistrationFormBuilder
         value={form.customForm}

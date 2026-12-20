@@ -170,8 +170,8 @@
 /* Card image, always rendered at the same height, with a gradient
    fallback when the initiative has no cover photo, so cards never differ
    in shape depending on what content a given initiative happens to have. */
-.cardImage { width: 100%; height: 160px; overflow: hidden; background: var(--background-alt); }
-.cardImage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cardImage { position: relative; width: 100%; height: 160px; overflow: hidden; background: var(--background-alt); }
+.cardImage > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 /* Card body */
 .cardBody { padding: 1.25rem; flex: 1; display: flex; flex-direction: column; gap: 0.6rem; }

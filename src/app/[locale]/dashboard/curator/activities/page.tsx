@@ -161,14 +161,10 @@ export default function ActivitiesPage() {
     void fetchAll(true);
   }
 
-  // Archived is a separate axis from active/hidden: a past retreat can be both
-  // hidden and tucked out of the default list. The one link between them:
-  // archiving something still live also hides it, so it can't stay on the
-  // homepage by accident. Unarchiving never brings it back by itself.
-  const toggleArchive = (a: HubActivity) => {
-    const archived = !a.archived;
-    return updateDoc(doc(db, 'initiatives', a.id), { archived, ...(archived && a.active ? { active: false } : {}) });
-  };
+  // Two separate switches (lib/listedActivities.ts): Hidden takes it off the
+  // site entirely; Archived moves a visible one from the homepage to Past
+  // Activities. Archiving leaves Hidden as it was.
+  const toggleArchive = (a: HubActivity) => updateDoc(doc(db, 'initiatives', a.id), { archived: !a.archived });
 
   const handleDelete = (a: HubActivity) => {
     if (!confirm(t('deleteActivityConfirm'))) return;
@@ -382,7 +378,7 @@ export default function ActivitiesPage() {
                 className={styles.archiveTab + (archiveFilter === f ? ' ' + styles.archiveTabActive : '')}
                 onClick={() => setArchiveFilter(f)}
               >
-                {f === 'active' ? t('filterActive') : f === 'archived' ? t('filterArchived') : t('filterAll')}
+                {f === 'active' ? t('activitiesTabCurrent') : f === 'archived' ? t('filterArchived') : t('filterAll')}
                 <span className={styles.archiveTabCount}>{inTab(f).length}</span>
               </button>
             ))}

@@ -16,6 +16,7 @@ import {
 import { auth, db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
 import { memberId, type MemberEntry } from '@/lib/types';
+import { slugify } from '@/lib/slug';
 import { isEveryoneRole } from './everyone';
 import { addDays, hubToday } from './occurrences';
 import type { CalendarEvent, CalendarKind, InviteReply } from './types';
@@ -100,6 +101,19 @@ async function readSeen(uid: string): Promise<number> {
   return Date.now();
 }
 
+/** A visible Hub Activity with a start date, as a read-only Hub event (a
+ *  Public tag, and a link to its page). Edited on the activity, never here. */
+function activityEvent(id: string, d: DocumentData): CalendarEvent | null {
+  if (d.active !== true || typeof d.startsAt !== 'string') return null;
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(d.startsAt);
+  if (!m || typeof d.title !== 'string' || !d.title) return null;
+  return {
+    id: `activity-${id}`, title: d.title, kind: 'hub', startDate: m[1], endDate: m[1], startTime: m[2],
+    location: typeof d.location === 'string' && d.location ? d.location : undefined,
+    people: [], source: 'activity', activitySlug: typeof d.slug === 'string' && d.slug ? d.slug : slugify(d.title),
+  };
+}
+
 /** Reads the names once and starts listening to the events. */
 async function start(uid: string) {
   if (state.status === 'loading' || state.status === 'ready') return;
@@ -113,9 +127,14 @@ async function start(uid: string) {
       people[p.id] = { name: d.displayName || '', nameAr: d.displayNameAr || undefined, hidden: d.hidden === true, everyone: isEveryoneRole(d.role) };
     });
     const initiatives: State['initiatives'] = {};
+    const activities: CalendarEvent[] = [];
     inits.forEach(i => {
       const d = i.data();
-      if (d.type === 'hub_activity') return; // Hub Activities aren't initiatives
+      if (d.type === 'hub_activity') { // Hub Activities aren't initiatives, but are on the calendar
+        const e = activityEvent(i.id, d);
+        if (e) activities.push(e);
+        return;
+      }
       initiatives[i.id] = {
         title: d.title || '',
         titleAr: d.titleAr || undefined,
@@ -130,7 +149,7 @@ async function start(uid: string) {
       query(collection(db, 'calendar_events'), where('endDate', '>=', from)),
       // Events marked deleted wait for the server to cancel their invites; they're already gone here.
       // Hidden: a Google Calendar event a curator took off the members' calendar.
-      snap => set({ status: 'ready', events: snap.docs.filter(e => e.get('deleted') !== true && e.get('hidden') !== true).map(e => toEvent(e.id, e.data())) }),
+      snap => set({ status: 'ready', events: [...snap.docs.filter(e => e.get('deleted') !== true && e.get('hidden') !== true).map(e => toEvent(e.id, e.data())), ...activities] }),
       () => set({ status: 'error' }),
     );
     stopGoogle = onSnapshot(doc(db, 'calendar_settings', 'google'), snap => {

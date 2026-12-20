@@ -163,7 +163,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
             : <div className={styles.avatar}>{(user.displayName || user.email || '?')[0].toUpperCase()}</div>
           }
           <div className={styles.userInfo}>
-            <p className={styles.userName}>{user.displayName || t('member')}</p>
+            <p className={styles.userName} title={user.displayName || undefined}>{user.displayName || t('member')}</p>
             <span className={styles.roleBadge}>{role ? <RoleLabel role={role} /> : t('pending')}</span>
           </div>
         </div>

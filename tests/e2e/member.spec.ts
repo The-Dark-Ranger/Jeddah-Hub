@@ -466,7 +466,7 @@ test.describe('Hub Activities', () => {
     // The Shaper can now manage it, still through approval.
     await shaper.goto('/en/dashboard/shaper/activities');
     await expect(shaper.getByRole('heading', { name: 'Your activities' })).toBeVisible();
-    await shaper.getByRole('button', { name: 'Set Hidden' }).click();
+    await shaper.getByRole('button', { name: 'Hide from site' }).click();
     await expect(shaper.getByText('A change to this activity is awaiting approval.')).toBeVisible();
 
     await curator.goto('/en/dashboard/curator/activities');

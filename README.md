@@ -56,13 +56,15 @@ flowchart LR
     subgraph Vercel["Vercel · Next.js 16"]
         PUB[Public pages<br/>server-rendered, cached 60 s]
         DASH[Dashboard<br/>role-based]
-        API[API routes<br/>accounts · forms · email · photos]
+        API[API routes<br/>accounts · forms · email · uploads]
+        JOB[Scheduled job<br/>activity reminders]
     end
     subgraph Firebase
         AUTH[Authentication]
         FS[(Firestore<br/>+ security rules)]
     end
     RS[Resend<br/>email]
+    GC[Google Calendar<br/>the hub's account]
 
     V --> PUB
     M --> DASH
@@ -75,7 +77,11 @@ flowchart LR
     API -->|admin: accounts| AUTH
     API --> FS
     API --> RS
-    RS -->|welcome, receipts,<br/>invites, hub copies| E([Inboxes])
+    API <-->|events and replies| GC
+    JOB --> FS
+    JOB --> RS
+    RS -->|confirmations, receipts,<br/>invites, decisions, reminders| E([Inboxes])
+    GC -->|calendar invites| E
 ```
 
 Every permission is enforced twice: in the interface, so people only see what
@@ -92,27 +98,40 @@ boundary and have their own [tests](#testing).
 | **Home** | The hub's story and place in the World Economic Forum network, impact numbers, the current Hub Activities, featured initiatives, our Shapers and partners. |
 | **Who We Are** | The current curatorship, active Shapers and alumni, each with a bio in English and Arabic, photo and social links. |
 | **Initiatives** | Every project the hub runs or has run, searchable and filterable, with a Spotlight chosen from the dashboard; a detail page per initiative (challenge, goal, impact, key facts, timeline, gallery, team). |
-| **Hub Activities** | A page per event, with an optional registration form and an after-event feedback form (star ratings) built by the organisers; answers export to Excel. |
+| **Hub Activities** | What the hub is running now and its past activities, with a page for each: date and place, **Add to calendar**, an optional registration form and an after-event feedback form (star ratings) built by the organisers. Registering sends a confirmation email, and a reminder the day before. An activity can also carry an **interactive page**: an HTML page or small site the organisers upload, shown in a sandbox. A hidden activity appears nowhere on the site. |
 | **News** | Articles by Shapers and curators with a cover photo and a gallery, likes, sharing and related stories. |
 | **Become a Shaper** | Recruitment page with a live member count, linking to the World Economic Forum's application platform. |
 | **Contact** | Message form checked for bots and spam on the server; the hub gets a copy by email and the visitor a receipt in their language. Newsletter signup confirmed from the subscriber's inbox (double opt-in), then a welcome email with one-click unsubscribe. |
 | **Privacy Policy, Terms of Use** | What is collected and why. |
 
-Also: full right-to-left layout in Arabic, light and dark themes, readable
-URLs (`/en/projects/tech-j-shore`, `/ar/news/welcome-to-the-new-website`), a
-branded loading screen, and layouts tested at phone, tablet and desktop sizes.
+Also: **search** across pages, initiatives, activities and posts (from the bar,
+the phone menu or Ctrl/⌘ K), full right-to-left layout in Arabic, light and
+dark themes, short share links (`jeddahhub.org/projects/tech-j-shore`) with
+each page's own preview in chat apps, a branded loading screen, and layouts
+tested at phone, tablet and desktop sizes.
 
 ### Member dashboard
 
-Every member starts on an **Overview** that lists what is waiting for them,
-queue by queue, with a link to each.
+Every member has:
+
+- an **Overview**: what is waiting for them, what's next on the calendar, and
+  **Your Requests** (everything they asked for and where it stands). New
+  Shapers also get a short **Getting Started** list;
+- the **Calendar**: the hub's events in month, week and list views. With the
+  hub's Google account linked, Google emails the invites and members' replies
+  show on each event ([setup](docs/GOOGLE_CALENDAR.md));
+- the **Member Directory**: find people by name, role, initiative or bio. It
+  never shows an email address;
+- **emails about decisions** on their requests, proposals and posts.
+
+What else they can do depends on their role:
 
 | Role | What they can do |
 |---|---|
 | **Shaper / Alumni** | Manage their profile and password, browse and join initiatives, propose initiatives, propose Hub Activities and workshops with the full form (a Curator or Vice Curator approves them), write news posts with photos, sign the Community Charter. |
-| **Initiative lead (Lead / Co-Lead)** | Everything a Shaper can, plus run their initiative: edit its content and photos, review join and leave requests, ask for members to be added or removed or to change role (the Curator or Vice Curator approves), export a member report. |
-| **Impact Officer** | Manage initiatives and Hub Activities, decide initiative proposals and team requests, pick the spotlight, and review and publish posts. |
-| **Curator / Vice Curator** | Everything: add and remove members (logins are created automatically with a one-time password, and a lost password is replaced by email), approve proposals and requests, manage every initiative and activity, feature initiatives, Charter sign-off and downloading who signed, moderate posts, read contact messages, export the newsletter list. |
+| **Initiative lead (Lead / Co-Lead)** | Everything a Shaper can, plus run their initiative: edit its content and photos, review join and leave requests, ask for members to be added or removed or to change role (the Curator or Vice Curator approves), export a member report, and read the responses to their initiative's activities. |
+| **Impact Officer** | Manage initiatives and Hub Activities, read and export activity responses, decide initiative proposals and team requests, pick the spotlight, and review and publish posts. |
+| **Curator / Vice Curator** | Everything: add and remove members (logins are created automatically with a one-time password, and a new one can be issued by email), approve proposals and requests, manage every initiative and activity, feature initiatives, Charter sign-off and downloading who signed, moderate posts, read contact messages, export the newsletter list. |
 
 ## Tech stack
 
@@ -123,6 +142,8 @@ queue by queue, with a link to each.
 | Data and sign-in | [Firebase](https://firebase.google.com) Authentication and Firestore. The browser uses the client SDK; public pages read Firestore over REST with caching; the server uses the Admin SDK for accounts, form submissions and uploads |
 | Styling | CSS Modules and a hand-built design system (no UI framework) |
 | Email | [Resend](https://resend.com) from the verified `jeddahhub.org` domain, one sender per kind of email |
+| Calendar | Google Calendar API, through the hub's own Google account |
+| Scheduled work | [Vercel Schedules](https://vercel.com/docs/schedules), set in [`vercel.json`](vercel.json) |
 | Bot protection | Google reCAPTCHA v3 (loaded only when a form is used), [Vercel BotID](https://vercel.com/docs/botid), Vercel Bot Protection |
 | Exports | [ExcelJS](https://github.com/exceljs/exceljs) for `.xlsx`, loaded only when a report is downloaded |
 | Token checks | [jose](https://github.com/panva/jose) verifies Firebase ID tokens in API routes |
@@ -157,7 +178,8 @@ value comes from. Never commit real values.
 | `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY` | Public forms, sign-in | Without the secret, the forms refuse every submission rather than skip the check. |
 | `RESEND_API_KEY` | Email | Without it, emails are skipped. |
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Calendar invites | From the hub's Google Cloud project ([docs/GOOGLE_CALENDAR.md](docs/GOOGLE_CALENDAR.md)). Without them, events still save but no invites are sent. |
-| `NEWSLETTER_EMAIL`, `CONTACT_EMAIL`, `MEMBERS_EMAIL` | Optional | Sender addresses; default to `newsletter@`, `contact@` and `members@jeddahhub.org`. |
+| `GOOGLE_CALENDAR_ACCOUNT` | Optional | The only Google account that may be linked; defaults to the hub's. |
+| `NEWSLETTER_EMAIL`, `CONTACT_EMAIL`, `MEMBERS_EMAIL`, `ACTIVITIES_EMAIL` | Optional | Sender addresses; default to `newsletter@`, `contact@`, `members@` and `activities@jeddahhub.org`. |
 | `CONTACT_INBOX` | Optional | Where contact messages and records go; defaults to the hub's inbox. |
 | `EMAIL_DAILY_LIMIT` | Optional | Most emails visitors can trigger per day; default 200. |
 | `NEXT_PUBLIC_SITE_URL` | Optional | Canonical URL for metadata and the sitemap; default `https://jeddahhub.org`. |
@@ -186,21 +208,25 @@ src/
 │   │   └── dashboard/
 │   │       ├── curator/         # Curator / Vice Curator tools (initiatives, roster, members, …)
 │   │       ├── impact/          # Impact Officer posts (Initiatives and Activities are shared with curators)
-│   │       └── shaper/          # Pages every member has (profile, projects, charter, …)
-│   └── api/                     # Server routes: accounts, invites, forms, photos, checks
+│   │       └── shaper/          # Pages every member has (profile, calendar, directory, charter, …)
+│   ├── search-index.json/       # What the site's search looks through
+│   └── api/                     # Server routes: accounts, forms, uploads, calendar, checks
+│       └── jobs/                # Scheduled work (activity reminders)
 ├── components/                  # Shared UI (navbar, footer, home sections, form builders)
+│   ├── calendar/                # The hub calendar
 │   └── dashboard/               # Shared dashboard pieces (search, pickers, banners)
 ├── context/                     # Auth and theme providers
 ├── i18n/                        # Language routing
 └── lib/                         # Firebase, data loading, security helpers, utilities
-    └── emails/                  # Email templates (layout, newsletter, contact, invites)
+    └── emails/                  # Email templates (one file per kind, shared layout)
 
 messages/en.json, ar.json        # Every interface string, in both languages
 public/                          # Logos, images, security.txt
 tests/firestore-rules/           # Security-rules tests
 tests/e2e/                       # Browser tests of the main functions
-docs/                            # How it works, developer guide, changelog
+docs/                            # How it works, developer guide, calendar setup, changelog
 firestore.rules                  # The authorization boundary, documented inline
+vercel.json                      # Scheduled jobs
 ```
 
 The [developer guide](docs/DEVELOPMENT.md) explains where each kind of change
@@ -217,7 +243,9 @@ goes and the conventions the code follows.
   Firebase's emulators with made-up members, so the real database is never
   touched and no email is sent. It signs in as each role and follows the main
   functions from start to finish: changing a password, signing the Charter,
-  news posts with photos, proposing and approving a Hub Activity.
+  news posts with photos, proposing and approving a Hub Activity, replacing a
+  forgotten password, the calendar and its invites, search, and activity
+  reminders. Google and Resend are stand-ins.
   It also opens every page in both languages on phone and desktop sizes,
   checking for errors and sideways scrolling, and tests the safety helpers
   directly (what emails do with a typed name, which photo addresses load).
@@ -239,6 +267,8 @@ flowchart LR
 - **Security rules:** after a change to `firestore.rules` is merged and its
   tests pass, `npm run deploy:rules` publishes it. Sign in once first with
   `npx firebase-tools login`.
+- **Scheduled jobs:** the ones in [`vercel.json`](vercel.json) start with the
+  production deployment. They are off on previews.
 
 ## Security
 
@@ -247,8 +277,11 @@ flowchart LR
   has its own reviewer.
 - **Accounts** start with a random one-time password that must be replaced at
   first sign-in, and only a confirmed email address gets in: the database and
-  the server refuse an unconfirmed one too. A lost password is replaced by a
-  curator: the new one-time password is emailed only to the member.
+  the server refuse an unconfirmed one too.
+- **Forgotten passwords** are replaced through a link emailed to the member. It
+  works once, within an hour. The page answers the same for every address, so it
+  never shows who is a member, and a network that keeps guessing is shut out
+  and reported to the hub.
 - **Sessions** end 14 days after signing in, and on a shared computer after
   30 minutes without activity. A new password or a removal signs the member
   out everywhere at once: the rules refuse every older sign-in straight away.
@@ -256,6 +289,8 @@ flowchart LR
   limits attempts per account and per network across every instance.
 - **Changes from other websites** (forged cross-site requests) are refused
   before any route runs. Admin actions and uploads have daily limits.
+- **Uploaded interactive pages** run in a sandbox with no access to the site's
+  sign-ins, cookies or data. Scheduled jobs have no public address.
 - **Public forms** go through server routes only: rate limits, bot traps,
   BotID, reCAPTCHA, input checks and duplicate protection.
 - **Pages** send a content security policy and the other standard security

@@ -134,8 +134,19 @@ what a person does, from start to finish. Test runs use Firebase's emulators
 Tests have no reCAPTCHA key: to reach what comes after the check (the
 sign-in limits, say), send `TEST_PASS_TOKEN` from `lib/serverRecaptcha.ts`,
 which passes only while the emulators are on. Google (the calendar's
-sign-in, invites and replies) is a stand-in, `fakeGoogle.ts`, so no invite
-is ever emailed; a test reads and steers it through its `/__` addresses.
+sign-in, invites and replies) and Resend (emails) are stand-ins,
+`fakeGoogle.ts`, so nothing is ever emailed; a test reads and steers it through its `/__` addresses.
+
+### Add a scheduled job
+1. Write the work in `src/lib/`, safe to run twice: a run can be delivered
+   more than once, and a failed one isn't retried (see
+   `lib/activityReminders.ts`, which claims each registration first).
+2. Add a route under `src/app/api/jobs/` and, in `vercel.json`, its schedule
+   and its `schedule/v1beta` trigger. The trigger keeps the route private, so
+   there is no secret to check.
+3. Schedules start with the production deployment and are off on previews.
+   `npx vercel@latest schedules list` shows them (older CLIs don't know the
+   command).
 
 ### Add an environment variable
 Read it on the server (only `NEXT_PUBLIC_*` reaches the browser), document it
@@ -166,6 +177,10 @@ hides what a person can't use. When you change it:
 | Photos (profiles, initiatives, activities, posts) | `uploadMedia` (`lib/media.ts`), `compressToDataUrl` (`lib/imageCompress.ts`) |
 | Spreadsheet reports | `downloadReport` (`lib/initiativeReport.ts`, loads ExcelJS on demand) |
 | Dates and numbers | `formatDate`, `intlLocale` (`lib/dates.ts`) |
+| An activity's start (Jeddah time), calendar links and files | `startOf`, `activityWhen`, `googleCalendarLink`, `calendarFile` (`lib/activityTime.ts`) |
+| Which activities are listed as current or past | `listedActivities` (`lib/listedActivities.ts`) |
+| Addresses of initiatives, activities and posts | `initiativePath`, `activityPath`, `newsPath` (`lib/slug.ts`) |
+| Emailing a member what was decided | `notifyDecision` (`lib/notifyDecision.ts`), which calls `/api/requests/decided` |
 | Saving a built file | `downloadBlob`, `csvBlob` (`lib/download.ts`) |
 | Hub Activity list and editor | `ActivityCard`, `ActivityEditorModal` (`components/dashboard/`) |
 | Email | `sendEmail` (`lib/email.ts`); templates in `lib/emails/`; `siteOrigin` (`lib/http.ts`) for links that must open the site (or preview) the request came to |

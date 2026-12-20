@@ -6,7 +6,7 @@ import { useEffect, useState, useId } from 'react';
 import { doc, getDoc, updateDoc, setDoc } from 'firebase/firestore';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
-import { isTemporaryPassword, PASSWORD_MIN } from '@/lib/memberAccounts';
+import { isEasyToGuess, isTemporaryPassword, PASSWORD_MIN } from '@/lib/memberAccounts';
 import { normalizeRole } from '@/lib/role';
 import { useAuth } from '@/context/AuthContext';
 import DashSkeleton from '@/components/dashboard/DashSkeleton';
@@ -74,6 +74,7 @@ function ChangePassword() {
     if (!u?.email) return;
     if (next.length < PASSWORD_MIN) return setMsg({ ok: false, text: t('pwTooShort', { n: PASSWORD_MIN }) });
     if (isTemporaryPassword(next) || next === current) return setMsg({ ok: false, text: t('pwNotNew') });
+    if (isEasyToGuess(next, u.email)) return setMsg({ ok: false, text: t('pwEasy') });
     if (next !== confirmPw) return setMsg({ ok: false, text: t('pwMismatch') });
     setBusy(true);
     try {

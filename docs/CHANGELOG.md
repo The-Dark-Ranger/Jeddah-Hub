@@ -8,6 +8,7 @@ which has the full description and how it was tested.
 ### 20 December (not yet live)
 - Signing in:
   - **Forgot password?** on the sign-in page emails a link to choose a new password (once, within an hour). The page answers the same for any address, so it never shows who is a member. Until now only a curator could help.
+  - Only a hub member's address gets that email; any other is refused without saying so. A network that keeps trying other addresses is ignored for a day and the hub inbox is told. The link's code stays out of server logs and visitor statistics, and passwords that are easy to guess are refused.
   - Changing a password, there or on My Profile, signs out the member's other devices at once and emails them a notice.
   - The reminder to replace a one-time password now stays until it's done. Closing the tab used to end it.
   - The page also points people who aren't members to Become a Shaper.

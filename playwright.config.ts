@@ -41,7 +41,9 @@ export default defineConfig({
       FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
       // Local settings can't leak into a test run.
       FIREBASE_SERVICE_ACCOUNT: '',
-      RESEND_API_KEY: '',
+      // Outgoing email goes to the stand-in, which keeps it for the tests.
+      RESEND_API_KEY: 'test-key',
+      RESEND_API_BASE: FAKE_GOOGLE,
       RECAPTCHA_SECRET_KEY: '',
       // The calendar's Google link, pointed at a stand-in (tests/e2e/fakeGoogle.ts).
       GOOGLE_OAUTH_CLIENT_ID: CLIENT_ID,

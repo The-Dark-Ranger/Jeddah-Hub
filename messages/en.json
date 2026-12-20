@@ -439,7 +439,8 @@
     "resetFailed": "Your password couldn't be saved. Please try again.",
     "resetDone": "Your new password is saved. Sign in with it to continue.",
     "notMember": "Not a member yet?",
-    "notMemberLink": "Become a Shaper"
+    "notMemberLink": "Become a Shaper",
+    "resetEasy": "That password is easy to guess. Try three or four unrelated words."
   },
   "Common": {
     "email": "Email",
@@ -1135,7 +1136,8 @@
     "requestLeave": "Leave an initiative",
     "requestInitiative": "Proposed initiative",
     "requestActivity": "Activity or workshop",
-    "requestPost": "Post for review"
+    "requestPost": "Post for review",
+    "pwEasy": "That password is easy to guess. Try three or four unrelated words."
   },
   "CharterPage": {
     "eyebrow": "Global Shapers Community",

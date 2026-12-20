@@ -8,7 +8,7 @@ import { confirmPasswordReset, signInWithEmailAndPassword, verifyPasswordResetCo
 import { useLocale, useTranslations } from 'next-intl';
 import { auth } from '@/lib/firebase';
 import PasswordInput from '@/components/PasswordInput';
-import { isTemporaryPassword, PASSWORD_MIN } from '@/lib/memberAccounts';
+import { isEasyToGuess, isTemporaryPassword, PASSWORD_MIN } from '@/lib/memberAccounts';
 import { reportPasswordChange, setMustChangePassword } from '@/lib/passwordForm';
 import { markActive, readKeep } from '@/lib/sessionPolicy';
 import { errorCodeOf, keepSession, sendConfirmLink } from './signIn';
@@ -47,6 +47,7 @@ export default function ResetPassword({ code, onSignedIn, onAskAgain, onSignIn }
     if (!email) return;
     if (next.length < PASSWORD_MIN) { setError(t('resetTooShort', { n: PASSWORD_MIN })); return; }
     if (isTemporaryPassword(next)) { setError(t('resetNotTemporary')); return; }
+    if (isEasyToGuess(next, email)) { setError(t('resetEasy')); return; }
     if (next !== again) { setError(t('resetMismatch')); return; }
     setBusy(true);
     try {

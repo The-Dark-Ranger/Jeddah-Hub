@@ -108,3 +108,24 @@ export function passwordChanged(m: { lang: Lang; email: string; name?: string | 
     text: [c.heading(firstName), '', c.intro(m.email, when, plain), '', c.ok, '', c.notYou, '', `${c.cta}: ${url}`, '', c.footer].join('\n'),
   };
 }
+
+/** To the hub inbox: someone tried many addresses that aren't members'. */
+export function resetGuessingAlert(m: { attempts: number; at?: Date }) {
+  const subject = 'Someone is guessing member emails on the sign-in page';
+  const lines = [
+    `"Forgot password?" was used with ${m.attempts} addresses that aren't members', from one network, on ${jeddahTime('en', m.at)} (Jeddah time).`,
+    'No email was sent to any of them, the page gave nothing away, and requests from that network are now ignored for a day.',
+    "There is nothing you need to do. If a member says their reset link isn't arriving, send them a new password from Role Assignments > Members.",
+  ];
+  return {
+    from: sender('Jeddah Hub Security', ADDRESS),
+    to: CONTACT_INBOX,
+    subject,
+    html: emailLayout({
+      lang: 'en', title: subject, preheader: 'Nothing was sent, and the network is being ignored.', footerNote: 'Sent automatically by jeddahhub.org.',
+      body: heading(subject) + lines.map(l => paragraph(escapeHtml(l))).join(''),
+    }),
+    attachments: LOGO_ATTACHMENTS,
+    text: [subject, '', ...lines].join('\n'),
+  };
+}

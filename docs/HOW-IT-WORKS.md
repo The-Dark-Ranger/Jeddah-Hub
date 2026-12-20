@@ -452,7 +452,11 @@ flowchart LR
   [`/api/members/forgot-password`](../src/app/api/members/forgot-password/route.ts).
   It answers the same for every address and looks the account up after
   answering, so it can't be used to find out who is a member (3 emails an
-  hour per address). The link opens `/{locale}/login?mode=resetPassword&oobCode=…`,
+  hour per address). Only a hub member's address gets an email; others are
+  refused silently, and a network that tries 8 of them in a day is ignored
+  for a day and reported to the hub inbox. The link opens
+  `/{locale}/login#mode=resetPassword&oobCode=…` (after the #, so the code
+  never reaches a server's logs, and statistics leave it out),
   where the member chooses a password and is signed in. If Resend isn't set
   up, the page falls back to Firebase's own email.
 - **A changed password**, from that link or My Profile, calls

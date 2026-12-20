@@ -125,7 +125,8 @@ export default function LoginPage() {
   // Opened elsewhere (say, on a phone): confirmed, and asked to sign in.
   const [linkState, setLinkState] = useState<LinkState | null>(null);
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    // A reset link has them after the # (never sent to a server).
+    const params = new URLSearchParams(window.location.hash.includes('oobCode=') ? window.location.hash.slice(1) : window.location.search);
     const code = params.get('oobCode');
     const mode = params.get('mode');
     if ((mode !== 'verifyEmail' && mode !== 'resetPassword') || !code) return;
@@ -159,6 +160,14 @@ export default function LoginPage() {
           setLinkState('invalid');
         }
       });
+  }, []);
+
+  // A reset link pasted into a tab already on this page only changes what
+  // follows the #, which doesn't reload it: do so, to read the link.
+  useEffect(() => {
+    const onHash = () => { if (window.location.hash.includes('oobCode=')) window.location.reload(); };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   // Counts down the wait after a failed attempt (and a lockout left from before).

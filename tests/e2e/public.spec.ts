@@ -360,8 +360,11 @@ test('share buttons copy the short link, and a shared link previews its own page
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/projects\/green-jeddah$/);
 
   await page.goto(`/en/news/${PUBLISHED_POST.slug}`);
-  await page.getByRole('button', { name: 'Copy link' }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`https://jeddahhub.org/news/${PUBLISHED_POST.slug}`);
+  // The test can click before the page's code has started: press until it answers.
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Copy link' }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`https://jeddahhub.org/news/${PUBLISHED_POST.slug}`);
+  }).toPass({ timeout: 20_000 });
 
   // Pages without their own address no longer claim the homepage's.
   await page.goto('/en/about');

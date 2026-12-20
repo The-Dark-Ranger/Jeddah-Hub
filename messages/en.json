@@ -192,7 +192,9 @@
     "embedReload": "Reload",
     "embedNewTab": "Open in a new tab",
     "embedClose": "Exit full screen",
-    "allActivities": "All Activities"
+    "allActivities": "All Activities",
+    "addToCalendar": "Add to calendar",
+    "emailNote": "We'll email you a confirmation and any reminder for this activity."
   },
   "BecomeShaperPage": {
     "title": "Become a Shaper",
@@ -801,7 +803,7 @@
     "activitySubtitlePh": "e.g. Where Cultures Meet",
     "activityDescLabel": "Description",
     "activityDescPh": "Brief description shown on the homepage…",
-    "activityDateLabel": "Date",
+    "activityDateLabel": "Date as Shown (Optional)",
     "activityDatePh": "e.g. April 23–25, 2026",
     "activityLocationLabel": "Location",
     "activityLocationPh": "e.g. Jeddah, Saudi Arabia",
@@ -1157,7 +1159,10 @@
     "startCharter": "Sign the Community Charter",
     "startCharterText": "Read what every member agrees to.",
     "startInitiative": "Join an initiative",
-    "startInitiativeText": "Pick one you care about and ask to join."
+    "startInitiativeText": "Pick one you care about and ask to join.",
+    "activityStartsLabel": "Starts (Jeddah time)",
+    "activityStartsHint": "Everyone who registers with an email is reminded the day before.",
+    "activityDateHint": "Only if you want other wording than the start date, such as a date range."
   },
   "CharterPage": {
     "eyebrow": "Global Shapers Community",

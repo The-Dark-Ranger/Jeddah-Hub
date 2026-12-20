@@ -4,14 +4,18 @@
  *   rate limits → honeypot / fill-time trap → reCAPTCHA → the activity and
  *   form exist, are switched on and open → every answer is checked against
  *   that form's own questions → the same person once per form.
- * Then it is saved for the curator's Activities dashboard. */
+ * Then it is saved for the curator's Activities dashboard, and someone who
+ * registered with an email address is sent a confirmation. */
 import { createHash } from 'node:crypto';
-import type { NextRequest } from 'next/server';
+import { after, type NextRequest } from 'next/server';
 import { getFirestore } from 'firebase-admin/firestore';
 import { adminApp } from '@/lib/firebaseAdmin';
 import { requestHost, verifyRecaptchaToken } from '@/lib/serverRecaptcha';
 import { isRateLimited, clientIp } from '@/lib/rateLimit';
-import { withinLimit, DAY } from '@/lib/persistentLimit';
+import { withinEmailBudget, withinLimit, DAY } from '@/lib/persistentLimit';
+import { emailConfigured, sendEmail } from '@/lib/email';
+import { activityEmail, type EmailedActivity } from '@/lib/emails/activity';
+import { USE_EMULATORS } from '@/lib/emulators';
 import { isValidEmail } from '@/lib/validateEmail';
 import { readJsonBody } from '@/lib/http';
 import { json, isBotSubmission, isCrossSite } from '@/lib/formGuard';
@@ -39,7 +43,7 @@ export async function POST(req: NextRequest) {
   const formType = body?.formType === 'feedback' ? 'feedback' : body?.formType === 'registration' ? 'registration' : '';
   if (!activityId || !formType) return json({ error: 'invalid' }, 400);
 
-  if (!process.env.RECAPTCHA_SECRET_KEY) return json({ error: 'unavailable' }, 503);
+  if (!process.env.RECAPTCHA_SECRET_KEY && !USE_EMULATORS) return json({ error: 'unavailable' }, 503);
   if (!(await verifyRecaptchaToken(body?.recaptchaToken, { action: 'activity_form', host: requestHost(req) }))) return json({ error: 'bot_check_failed' }, 400);
   if (!(await withinLimit(`activity-ip:${ip}`, 25, DAY))) return json({ error: 'too_many' }, 429);
   // A ceiling for the whole site, far above a busy event's sign-ups, so a
@@ -91,8 +95,9 @@ export async function POST(req: NextRequest) {
   const fingerprint = email
     ? createHash('sha256').update(`${activityId}\n${formType}\n${email}`).digest('hex')
     : null;
+  const locale = body?.locale === 'ar' ? 'ar' : 'en';
   const response = {
-    activityId, formType, answers, read: false, submittedAt: new Date().toISOString(),
+    activityId, locale, formType, answers, read: false, submittedAt: new Date().toISOString(),
     ...(name ? { submitterName: name } : {}),
     ...(email ? { submitterEmail: email, fingerprint } : {}),
   };
@@ -116,6 +121,17 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error('[activity] save failed', err);
     return json({ error: 'save_failed' }, 500);
+  }
+  // Once per person and activity (a repeat answers 'already' above), and
+  // within the day's budget for emails visitors can trigger.
+  if (email && formType === 'registration' && emailConfigured()) {
+    after(async () => {
+      if (!(await withinEmailBudget())) return;
+      await sendEmail(activityEmail({
+        kind: 'confirmation', lang: locale, email, name, message: form.successMessage?.trim(),
+        activity: { ...(data as EmailedActivity), id: activityId },
+      }));
+    });
   }
   return json({ ok: true, status: 'saved' });
 }

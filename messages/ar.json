@@ -192,7 +192,9 @@
     "embedReload": "إعادة التحميل",
     "embedNewTab": "فتح في علامة تبويب جديدة",
     "embedClose": "الخروج من ملء الشاشة",
-    "allActivities": "جميع الأنشطة"
+    "allActivities": "جميع الأنشطة",
+    "addToCalendar": "إضافة إلى التقويم",
+    "emailNote": "سنرسل إليك رسالة تأكيد، وتذكيراً بالنشاط إن وُجد."
   },
   "BecomeShaperPage": {
     "title": "كن صانعاً",
@@ -801,7 +803,7 @@
     "activitySubtitlePh": "مثال: حيث تلتقي الثقافات",
     "activityDescLabel": "الوصف",
     "activityDescPh": "وصف مختصر يظهر في الصفحة الرئيسية…",
-    "activityDateLabel": "التاريخ",
+    "activityDateLabel": "التاريخ كما يظهر (اختياري)",
     "activityDatePh": "مثال: ٢٣–٢٥ أبريل ٢٠٢٦",
     "activityLocationLabel": "الموقع",
     "activityLocationPh": "مثال: جدة، المملكة العربية السعودية",
@@ -1157,7 +1159,10 @@
     "startCharter": "وقّع ميثاق المجتمع",
     "startCharterText": "اقرأ ما يلتزم به كل عضو.",
     "startInitiative": "انضم إلى مبادرة",
-    "startInitiativeText": "اختر مبادرة تهمك واطلب الانضمام إليها."
+    "startInitiativeText": "اختر مبادرة تهمك واطلب الانضمام إليها.",
+    "activityStartsLabel": "موعد البدء (بتوقيت جدة)",
+    "activityStartsHint": "يصل تذكير قبل الموعد بيوم إلى كل من سجّل ببريده الإلكتروني.",
+    "activityDateHint": "املأه فقط إن أردت صياغة مختلفة عن موعد البدء، كفترة من عدة أيام."
   },
   "CharterPage": {
     "eyebrow": "مجتمع صنّاع العالم",

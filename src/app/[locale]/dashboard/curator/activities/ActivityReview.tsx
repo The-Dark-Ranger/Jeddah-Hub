@@ -4,7 +4,8 @@
  * change to a live activity, only what would change), an optional note for
  * the sender, and Approve / Decline. */
 import { useId, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { activityWhen, startOf } from '@/lib/activityTime';
 import ModalPortal from '@/components/ModalPortal';
 import { useBusy } from '@/components/dashboard/useBusy';
 import { useDialog } from '@/components/dashboard/useDialog';
@@ -16,6 +17,7 @@ import styles from './Activities.module.css';
 
 function ProposalFields({ fields }: { fields: Record<string, unknown> }) {
   const t = useTranslations('Dashboard');
+  const locale = useLocale();
   const row = (labelKey: Parameters<typeof t>[0], value: React.ReactNode) => (
     <div className={styles.detailRow}>
       <span className={styles.detailLabel}>{t(labelKey)}</span>
@@ -36,6 +38,7 @@ function ProposalFields({ fields }: { fields: Record<string, unknown> }) {
       {!!fields.eyebrow && row('activityEyebrowLabel', fields.eyebrow as string)}
       {!!fields.subtitle && row('activitySubtitleLabel', fields.subtitle as string)}
       {!!fields.description && row('activityDescLabel', fields.description as string)}
+      {'startsAt' in fields && row('activityStartsLabel', startOf(fields.startsAt) ? activityWhen({ startsAt: fields.startsAt as string }, locale) : '–')}
       {!!fields.date && row('activityDateLabel', fields.date as string)}
       {!!fields.location && row('activityLocationLabel', fields.location as string)}
       {!!fields.ctaText && row('activityCtaTextLabel', fields.ctaText as string)}

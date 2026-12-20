@@ -294,3 +294,7 @@
 .allLink { display: flex; align-items: center; gap: .35rem; width: fit-content; min-height: 36px; margin-inline: auto; font-size: .9rem; font-weight: 600; color: rgba(255, 255, 255, .85); }
 .allLink:hover { color: #fff; text-decoration: underline; }
 .allLink:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }
+
+.calendarLink { display: block; width: fit-content; padding-block: .25rem; font-size: .85rem; font-weight: 600; color: var(--primary-blue); }
+.calendarLink:hover { text-decoration: underline; }
+.fieldNote { margin: .4rem 0 0; font-size: max(12px, .82rem); line-height: 1.5; color: var(--text-muted); }

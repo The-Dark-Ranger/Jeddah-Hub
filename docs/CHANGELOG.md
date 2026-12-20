@@ -5,6 +5,12 @@ which has the full description and how it was tested.
 
 ## December 2026
 
+### 20 December, night (not yet live)
+- Hub Activities have a real start date and time (Jeddah time) in the editor. The old free-text date is optional, for other wording such as a range. The page offers **Add to calendar**.
+- Registering with an email address sends a confirmation with the date, place and a calendar file, in the page's language.
+- **Reminders**: the day before, everyone who registered with an email gets one. A private job on Vercel (`schedules` in vercel.json) runs at about 10:00, 13:00 and 16:00 in Jeddah; the later runs retry what failed. Nobody is reminded twice unless the activity moves.
+- firestore.rules: members' proposals may carry the start date (deploy the rules with this change).
+
 ### 20 December, evening (not yet live)
 - **Activities page** (`/activities`): what the hub is running now, and past (archived) activities, which had no page once they left the homepage. Ones a curator only hid aren't listed. Linked from the homepage, the footer and each activity.
 - **Search**, from the bar, the phone menu or Ctrl/⌘ K: pages, initiatives, activities and posts, in both languages, and the member's own pages inside the dashboard. It reads `/search-index.json`, which holds only what visitors can already see.

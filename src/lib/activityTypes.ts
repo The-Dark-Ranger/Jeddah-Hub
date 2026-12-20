@@ -45,7 +45,10 @@ export interface ActivityFormData {
   eyebrow: string;
   subtitle: string;
   description: string;
+  /** Optional wording for the date, shown instead of `startsAt`. */
   date: string;
+  /** The start in Jeddah, "2027-01-15T18:30", or '' (src/lib/activityTime.ts). */
+  startsAt: string;
   location: string;
   ctaText: string;
   ctaUrl: string;
@@ -106,7 +109,7 @@ export interface ActivityChangeRequest {
  *  can't smuggle an unexpected field (e.g. `type`, `initiativeId`, or
  *  `slug`) past a curator who just clicks Approve. */
 const ACTIVITY_PAYLOAD_KEYS = [
-  'title', 'eyebrow', 'subtitle', 'description', 'date', 'location',
+  'title', 'eyebrow', 'subtitle', 'description', 'date', 'startsAt', 'location',
   'ctaText', 'ctaUrl', 'highlights', 'active', 'archived', 'kind', 'customForm', 'feedbackForm',
   'imageUrl', 'images', 'color', 'embedUrl',
 ] as const;
@@ -148,7 +151,7 @@ const emptyFeedbackForm = (): CustomForm => ({
 
 export const emptyActivityForm = (): ActivityFormData => ({
   title: '', eyebrow: '', subtitle: '', description: '',
-  date: '', location: '', ctaText: '', ctaUrl: '',
+  date: '', startsAt: '', location: '', ctaText: '', ctaUrl: '',
   highlights: [], active: true, kind: 'activity', customForm: emptyCustomForm(),
   feedbackForm: emptyFeedbackForm(),
   imageUrl: '', images: [], color: '', embedUrl: '',
@@ -164,6 +167,7 @@ export function activityToForm(a: Partial<ActivityFormData>): ActivityFormData {
     subtitle: a.subtitle ?? base.subtitle,
     description: a.description ?? base.description,
     date: a.date ?? base.date,
+    startsAt: a.startsAt ?? base.startsAt,
     location: a.location ?? base.location,
     ctaText: a.ctaText ?? base.ctaText,
     ctaUrl: a.ctaUrl ?? base.ctaUrl,

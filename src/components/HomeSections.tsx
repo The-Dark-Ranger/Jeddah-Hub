@@ -16,7 +16,7 @@ function only<T>(doc: Record<string, unknown>, keys: readonly (keyof T & string)
   return Object.fromEntries(keys.filter(k => doc[k] !== undefined).map(k => [k, doc[k]])) as T;
 }
 
-const ACTIVITY_FIELDS = ['id', 'title', 'eyebrow', 'subtitle', 'description', 'date', 'location', 'ctaText', 'ctaUrl',
+const ACTIVITY_FIELDS = ['id', 'title', 'eyebrow', 'subtitle', 'description', 'date', 'startsAt', 'location', 'ctaText', 'ctaUrl',
   'highlights', 'active', 'color', 'imageUrl', 'kind', 'slug'] as const satisfies readonly (keyof Activity)[];
 const INITIATIVE_FIELDS = ['id', 'title', 'titleAr', 'description', 'descriptionAr', 'type', 'featured', 'featuredAt',
   'createdAt', 'category', 'imageUrl', 'images', 'stat', 'color', 'slug'] as const satisfies readonly (keyof Initiative)[];

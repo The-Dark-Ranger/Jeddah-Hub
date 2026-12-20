@@ -255,6 +255,11 @@ describe('Hub Activity proposals: photos and form sizes', () => {
   const change = payload => send(payload, 'author', { changeType: 'update', activityId: 'mine' });
 
   it('the full editor form, photos uploaded or inline', () => assertSucceeds(send(fullForm())));
+  it('a start date only as the date field writes it, or empty', async () => {
+    await assertSucceeds(send(fullForm({ startsAt: '2027-01-15T18:30' })));
+    await assertSucceeds(change(fullForm({ startsAt: '' })));
+    for (const startsAt of ['tomorrow', '2027-01-15', '2027-01-15T18:30:00Z', 5, null, ['2027-01-15T18:30']]) await assertFails(send(fullForm({ startsAt })));
+  });
   it('older forms with extra settings, and one-click changes', async () => {
     await assertSucceeds(change(fullForm({ customForm: { enabled: true, questions: [], title: 'Old', submitLabel: 'Go', intro: 'x' } })));
     await assertSucceeds(change({ customForm: { enabled: true, questions: [], closed: true } }));

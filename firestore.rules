@@ -504,12 +504,15 @@ service cloud.firestore {
     // (pickActivityFields) before writing to `initiatives`.
     function activityPayloadOk(p) {
       return p is map
-             && p.keys().hasOnly(['title', 'eyebrow', 'subtitle', 'description', 'date', 'location',
+             && p.keys().hasOnly(['title', 'eyebrow', 'subtitle', 'description', 'date', 'startsAt', 'location',
                                   'ctaText', 'ctaUrl', 'highlights', 'active', 'archived', 'kind',
                                   'customForm', 'feedbackForm', 'imageUrl', 'images', 'color', 'embedUrl'])
              && optEmbed(p)
              && optStr(p, 'title', 300) && optStr(p, 'eyebrow', 300) && optStr(p, 'subtitle', 500)
              && optStr(p, 'description', 10000) && optStr(p, 'date', 300) && optStr(p, 'location', 300)
+             // The start, as the editor's date field writes it, or empty.
+             && (!('startsAt' in p) || p.startsAt == ''
+                 || (p.startsAt is string && p.startsAt.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$')))
              && optStr(p, 'ctaText', 200) && optUrl(p, 'ctaUrl') && optColor(p)
              // Photos as on initiatives (a change carries the live activity's own).
              && photoCover(p) && photoGallery(p)

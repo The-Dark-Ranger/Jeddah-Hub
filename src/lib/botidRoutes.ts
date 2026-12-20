@@ -6,4 +6,5 @@ export const BOTID_ROUTES = [
   { path: '/api/newsletter/subscribe', method: 'POST' },
   { path: '/api/activities/respond', method: 'POST' },
   { path: '/api/verify-recaptcha', method: 'POST' },
+  { path: '/api/members/forgot-password', method: 'POST' },
 ] as const;

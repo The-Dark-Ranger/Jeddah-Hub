@@ -1,6 +1,6 @@
 'use client';
 
-/* Dashboard > My Hub Activities: any member proposes an activity or workshop
+/* Dashboard > My Activities: any member proposes an activity or workshop
  * with the full form, follows what happened to it, and asks for changes to
  * the ones they proposed or that belong to an initiative they lead. Nothing
  * here touches the live site directly: a reviewer approves each request.

@@ -6,17 +6,17 @@ import { useEffect, useState, useId } from 'react';
 import { doc, getDoc, updateDoc, setDoc } from 'firebase/firestore';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
-import { isTemporaryPassword, MUST_CHANGE_PASSWORD_FLAG, PASSWORD_MIN } from '@/lib/memberAccounts';
+import { isEasyToGuess, isTemporaryPassword, PASSWORD_MIN } from '@/lib/memberAccounts';
 import { normalizeRole } from '@/lib/role';
 import { useAuth } from '@/context/AuthContext';
 import DashSkeleton from '@/components/dashboard/DashSkeleton';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import AvatarUploader from '@/components/AvatarUploader';
 import PasswordInput from '@/components/PasswordInput';
 import RoleHero, { HeroBadge, HeroLine } from '@/components/dashboard/RoleHero';
 import styles from './Profile.module.css';
 import { safeExternalUrl, withHttps } from '@/lib/sanitize';
-import { PASSWORD_FORM_ID, showPasswordForm } from '@/lib/passwordForm';
+import { PASSWORD_FORM_ID, reportPasswordChange, setMustChangePassword, showPasswordForm } from '@/lib/passwordForm';
 
 interface ProfileForm {
   displayName: string;
@@ -60,6 +60,7 @@ function SectionTitle({ icon, children }: { icon: keyof typeof ICONS; children: 
  *  Firebase requires for sensitive account changes. */
 function ChangePassword() {
   const t = useTranslations('Dashboard');
+  const locale = useLocale();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirmPw, setConfirmPw] = useState('');
@@ -73,12 +74,14 @@ function ChangePassword() {
     if (!u?.email) return;
     if (next.length < PASSWORD_MIN) return setMsg({ ok: false, text: t('pwTooShort', { n: PASSWORD_MIN }) });
     if (isTemporaryPassword(next) || next === current) return setMsg({ ok: false, text: t('pwNotNew') });
+    if (isEasyToGuess(next, u.email)) return setMsg({ ok: false, text: t('pwEasy') });
     if (next !== confirmPw) return setMsg({ ok: false, text: t('pwMismatch') });
     setBusy(true);
     try {
       await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, current));
       await updatePassword(u, next);
-      try { sessionStorage.removeItem(MUST_CHANGE_PASSWORD_FLAG); } catch { /* ignore */ }
+      setMustChangePassword(false);
+      await reportPasswordChange(u, locale);
       window.dispatchEvent(new Event('jh-password-changed'));
       setCurrent(''); setNext(''); setConfirmPw('');
       setMsg({ ok: true, text: t('pwChanged') });

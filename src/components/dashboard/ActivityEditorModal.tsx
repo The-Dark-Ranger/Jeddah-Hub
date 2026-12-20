@@ -1,7 +1,7 @@
 'use client';
 
 /* The Hub Activity editor window, shared by the curators' Hub Activities page
- * and members' My Hub Activities. It holds the form while it is open, checks
+ * and members' My Activities. It holds the form while it is open, checks
  * it, and hands the finished activity to the page, which decides what saving
  * means (a direct save, or a request for approval). */
 import { useId, useState } from 'react';

@@ -40,6 +40,11 @@ const fresh = () => ({
 });
 let state = fresh();
 
+export interface FakeMail { to: string[]; subject: string; text: string }
+const mails: FakeMail[] = [];
+/** The mail service can't deliver here, to test what happens then. */
+export const REFUSED_ADDRESS = 'unconfirmed@example.org';
+
 const b64 = (x: unknown) => Buffer.from(JSON.stringify(x)).toString('base64url');
 /** Google's ID token names the account; the site only reads the email from it. */
 const idToken = (email: string) => `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ email, iss: 'https://accounts.google.com' })}.sig`;
@@ -57,6 +62,15 @@ export function startFakeGoogle(): Promise<Server> {
       res.writeHead(status, { 'Content-Type': 'application/json' });
       res.end(data === undefined ? '' : JSON.stringify(data));
     };
+
+    // ── Resend, the mail service: keeps every email for the tests ──
+    if (url.pathname === '/emails' && req.method === 'POST') {
+      const mail = JSON.parse(await body(req)) as FakeMail;
+      if (mail.to.includes(REFUSED_ADDRESS)) return json(500, { message: 'refused' });
+      mails.push({ to: mail.to, subject: mail.subject, text: mail.text });
+      return json(200, { id: String(mails.length) });
+    }
+    if (url.pathname === '/__mails') return json(200, mails);
 
     // ── For the tests ──
     if (url.pathname === '/__state') return json(200, { events: [...state.events.values()], calls: state.calls, control: state.control });
@@ -145,6 +159,10 @@ export function startFakeGoogle(): Promise<Server> {
 }
 
 /* ── Used by the tests ── */
+/** Emails sent so far to an address. */
+export async function mailsTo(email: string): Promise<FakeMail[]> {
+  return ((await (await fetch(`${FAKE_GOOGLE}/__mails`)).json()) as FakeMail[]).filter(m => m.to.includes(email));
+}
 export async function googleState(): Promise<{ events: FakeEvent[]; calls: FakeCall[]; control: Control }> {
   return (await fetch(`${FAKE_GOOGLE}/__state`)).json();
 }

@@ -12,12 +12,16 @@ import { RoleLabel } from '@/lib/roleLabel';
 import { readDraft, clearDraft, useDraftAutosave } from '@/lib/drafts';
 import { safePhotoUrl } from '@/lib/sanitize';
 import { refreshPublicPages } from '@/lib/spotlight';
+import { notifyDecision } from '@/lib/notifyDecision';
 import ImageUploader from '@/components/ImageUploader';
 import styles from './BlogManager.module.css';
 import { newestFirst } from '@/lib/dates';
 
 /** Extra photos on one post (firestore.rules allows the same number). */
 const MAX_POST_PHOTOS = 12;
+
+/** The start of a text, ending in … only when something was left out. */
+const shorten = (text: string, max: number) => (text.length > max ? `${text.slice(0, max).trim()}…` : text);
 
 const photoLines = (text: string) => text.split('\n').map(safePhotoUrl).filter(Boolean);
 
@@ -151,7 +155,7 @@ export default function BlogManager({ user }: { user: UserProfile }) {
       // The Arabic comma (،) counts too: Arabic keyboards type it.
       // Within what firestore.rules accepts: 20 tags of up to 60 characters.
       const tags = tagsInput.split(/[,،]/).map(t => t.trim().slice(0, 60)).filter(Boolean).slice(0, 20);
-      const autoExcerpt = excerpt.trim() || content.slice(0, 160).trim() + (content.length > 160 ? '...' : '');
+      const autoExcerpt = excerpt.trim() || shorten(content.trim(), 160);
       const content_ = {
         title: title.trim(), content: content.trim(), excerpt: autoExcerpt,
         tags, status, imageUrl: safePhotoUrl(imageUrl), images: photoLines(images),
@@ -165,6 +169,8 @@ export default function BlogManager({ user }: { user: UserProfile }) {
         await updateDoc(doc(db, 'blogs', editId), status === 'published' && !wasPublished
           ? { ...content_, createdAt: content_.updatedAt }
           : content_);
+        // Someone else's post published from the editor: tell its author.
+        if (canReview && status === 'published' && !wasPublished) notifyDecision({ kind: 'post', id: editId });
       } else {
         await addDoc(collection(db, 'blogs'), {
           ...content_,
@@ -208,6 +214,8 @@ export default function BlogManager({ user }: { user: UserProfile }) {
     try {
       await updateDoc(doc(db, 'blogs', id), change);
       setPosts(prev => prev.map(p => p.id === id ? { ...p, ...change } : p));
+      // The outcome of a review; taking down a live post isn't one.
+      if (posts.find(p => p.id === id)?.status === 'pending_review') notifyDecision({ kind: 'post', id });
       void refreshPublicPages();
     } catch (err) {
       console.error(err);
@@ -223,7 +231,7 @@ export default function BlogManager({ user }: { user: UserProfile }) {
       <div className={styles.formPage}>
         <div className={styles.formHeader}>
           <button className={styles.backBtn} onClick={() => { setView('list'); resetForm(); }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+            <svg className="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="15 18 9 12 15 6"/></svg>
             {t('back')}
           </button>
           <h1>{view === 'edit' ? t('editPostTitle') : t('newPostTitle')}</h1>
@@ -292,7 +300,7 @@ export default function BlogManager({ user }: { user: UserProfile }) {
     <div className={styles.page}>
       <div className={styles.pageHeader}>
         <div>
-          <h1 className={styles.pageTitle}>{t('pageTitle')}</h1>
+          <h1 className={styles.pageTitle}>{canReview ? t('pageTitle') : t('pageTitleOwn')}</h1>
           <p className={styles.pageSubtitle}>
             {canReview ? t('subtitleAll') : t('subtitleOwn')}
           </p>
@@ -347,7 +355,7 @@ export default function BlogManager({ user }: { user: UserProfile }) {
                     <span className={styles.postDate}>{timeAgo(post.createdAt)}</span>
                   </div>
                   <h3 className={styles.postTitle}>{post.title}</h3>
-                  <p className={styles.postExcerpt}>{(post.excerpt || post.content || '').slice(0, 120)}...</p>
+                  <p className={styles.postExcerpt}>{shorten(post.excerpt || post.content || '', 120)}</p>
                   {post.tags && post.tags.length > 0 && (
                     <div className={styles.postTags}>
                       {post.tags.slice(0, 3).map(tag => <span key={tag} className={styles.postTag}>{tag}</span>)}

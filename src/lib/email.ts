@@ -3,7 +3,11 @@
  * all go out through sendEmail(). Any address on jeddahhub.org works as a
  * sender, since the domain is verified in Resend. */
 
+import { USE_EMULATORS } from './emulators';
+
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
+/** Test runs point this at a stand-in; a deployed site always uses Resend. */
+const RESEND_URL = (USE_EMULATORS && process.env.RESEND_API_BASE) || 'https://api.resend.com';
 
 /** Whether outgoing email is set up at all (checked before side effects). */
 export const emailConfigured = () => !!RESEND_API_KEY;
@@ -31,7 +35,7 @@ export async function sendEmail(msg: {
     return { ok: false, skipped: true, error: 'No RESEND_API_KEY configured' };
   }
   try {
-    const res = await fetch('https://api.resend.com/emails', {
+    const res = await fetch(`${RESEND_URL}/emails`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({

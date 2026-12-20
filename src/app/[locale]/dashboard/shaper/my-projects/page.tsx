@@ -26,6 +26,7 @@ import InitiativeFormFields, {
 } from '@/components/InitiativeFormFields';
 import type { ReportInitiative } from '@/lib/initiativeReport';
 import { orNull } from '@/lib/partialLoad';
+import { notifyDecision } from '@/lib/notifyDecision';
 import { addToTeam, removeFromTeam } from '@/lib/teamChanges';
 import { slugify } from '@/lib/slug';
 import styles from './MyProjects.module.css';
@@ -234,11 +235,15 @@ export default function MyProjects() {
   const handleAcceptRequest = (req: MembershipRequest) => attempt(`req:${req.id}`, 'accept the join request', async () => {
     const added = await addToTeam(req.initiativeId, req.userId, tx => tx.delete(doc(db, 'join_requests', req.id)));
     setIncomingRequests(prev => prev.filter(r => r.id !== req.id));
-    if (added) patchProject(req.initiativeId, p => ({ members: [...(p.members || []), { userId: req.userId, role: 'Member' }] }));
+    if (added) {
+      patchProject(req.initiativeId, p => ({ members: [...(p.members || []), { userId: req.userId, role: 'Member' }] }));
+      notifyDecision({ kind: 'team', id: req.initiativeId, userId: req.userId });
+    }
   });
 
   const handleRejectRequest = (reqId: string) => attempt(`req:${reqId}`, 'decline the join request', async () => {
     await updateDoc(doc(db, 'join_requests', reqId), { status: 'rejected' });
+    notifyDecision({ kind: 'join', id: reqId });
     setIncomingRequests(prev => prev.filter(r => r.id !== reqId));
   });
 
@@ -250,12 +255,14 @@ export default function MyProjects() {
       keepLeads: true,
       settle: tx => tx.update(doc(db, 'leave_requests', req.id), { status: 'approved' }),
     });
+    notifyDecision({ kind: 'leave', id: req.id });
     setIncomingLeaveRequests(prev => prev.filter(r => r.id !== req.id));
     patchProject(req.initiativeId, p => ({ members: (p.members || []).filter(m => memberId(m) !== req.userId) }));
   });
 
   const handleDeclineLeave = (reqId: string) => attempt(`req:${reqId}`, 'decline the leave request', async () => {
     await updateDoc(doc(db, 'leave_requests', reqId), { status: 'declined' });
+    notifyDecision({ kind: 'leave', id: reqId });
     setIncomingLeaveRequests(prev => prev.filter(r => r.id !== reqId));
   });
 

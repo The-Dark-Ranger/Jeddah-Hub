@@ -32,6 +32,7 @@ import InitiativeFormFields, {
   type InitiativeFormShape as FormShape,
 } from '@/components/InitiativeFormFields';
 import styles from './Initiatives.module.css';
+import { notifyDecision } from '@/lib/notifyDecision';
 import TeamRoleSelect, { teamRoleLabel } from '@/components/dashboard/TeamRoleSelect';
 import { CategoryLabel } from '@/lib/categoryLabel';
 import { safeColor } from '@/lib/activityTypes';
@@ -482,10 +483,14 @@ export default function ManageInitiatives() {
         slug,
       });
     });
+    notifyDecision({ kind: 'initiative', id: proposal.id });
     void load(true);
   });
   const declineProposal = (p: Proposal) =>
-    decide(p, setProposals, () => decline('initiative_requests', p.id, { reviewedAt: new Date().toISOString() }));
+    decide(p, setProposals, async () => {
+      await decline('initiative_requests', p.id, { reviewedAt: new Date().toISOString() });
+      notifyDecision({ kind: 'initiative', id: p.id });
+    });
 
   // A departing member also leaves `leads`, or a former lead would keep
   // write access to the initiative.
@@ -493,6 +498,7 @@ export default function ManageInitiatives() {
     await removeFromTeam(req.initiativeId, req.userId, {
       settle: tx => tx.update(doc(db, 'leave_requests', req.id), { status: 'approved' }),
     });
+    notifyDecision({ kind: 'leave', id: req.id });
     dropMember(req.initiativeId, req.userId);
   });
   const approveRemoval = (req: LeadRequest) => decide(req, setRemovalRequests, async () => {
@@ -504,7 +510,10 @@ export default function ManageInitiatives() {
   const approveAdd = (req: LeadRequest) => decide(req, setAddRequests, async () => {
     const added = await addToTeam(req.initiativeId, req.targetUserId,
       tx => tx.update(doc(db, 'member_add_requests', req.id), { status: 'approved' }));
-    if (added) patch(req.initiativeId, i => ({ members: [...(i.members || []), { userId: req.targetUserId, role: 'Member' }] }));
+    if (added) {
+      patch(req.initiativeId, i => ({ members: [...(i.members || []), { userId: req.targetUserId, role: 'Member' }] }));
+      notifyDecision({ kind: 'team', id: req.initiativeId, userId: req.targetUserId });
+    }
   });
 
   const getUserLabel = (userId: string) => {
@@ -663,7 +672,10 @@ export default function ManageInitiatives() {
         name={r => r.userName || r.userEmail}
         meta={r => <>{t('wantsToLeave')} <strong>{r.initiativeTitle}</strong></>}
         approveLabel={t('approveLeave')} onApprove={approveLeave}
-        declineLabel={t('declineLeave')} onDecline={r => decide(r, setLeaveRequests, () => decline('leave_requests', r.id))}
+        declineLabel={t('declineLeave')} onDecline={r => decide(r, setLeaveRequests, async () => {
+          await decline('leave_requests', r.id);
+          notifyDecision({ kind: 'leave', id: r.id });
+        })}
         isBusy={reqBusy}
       />
       <RequestQueue

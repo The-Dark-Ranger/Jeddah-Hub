@@ -50,6 +50,21 @@ export async function countUse(key: string, limit: number, windowMs: number): Pr
   }
 }
 
+/** Whether `key` has already been used `limit` times in its window, without
+ *  counting this look. True when the store can't be read: for checks where
+ *  doing nothing is the safe answer. */
+export async function limitReached(key: string, limit: number, windowMs: number): Promise<boolean> {
+  const app = adminApp();
+  if (!app) return false;
+  try {
+    const snap = await getFirestore(app).collection('rate_limits').doc(createHash('sha256').update(key).digest('hex').slice(0, 40)).get();
+    return snap.exists && Date.now() - (Number(snap.get('start')) || 0) < windowMs && (Number(snap.get('count')) || 0) >= limit;
+  } catch (err) {
+    console.error('[limit] store unavailable', err);
+    return true;
+  }
+}
+
 /** The day's budget for emails a visitor can trigger (receipts, welcomes,
  *  activity confirmations), so a flood can never use up the email quota
  *  or the domain's reputation. EMAIL_DAILY_LIMIT, default 200. If the

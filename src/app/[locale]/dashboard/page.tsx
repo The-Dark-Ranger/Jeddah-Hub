@@ -23,6 +23,8 @@ import { memberId, type MemberEntry } from '@/lib/types';
 import { intlLocale } from '@/lib/dates';
 import LoadFailed from '@/components/dashboard/LoadFailed';
 import UpcomingPanel from './UpcomingPanel';
+import MyRequestsPanel from './MyRequestsPanel';
+import { teamRoleLabel } from '@/components/dashboard/TeamRoleSelect';
 import DashIcon, { type DashIconName } from '@/components/dashboard/DashIcon';
 
 interface Stats {
@@ -267,6 +269,11 @@ export default function DashboardHome() {
   const today = new Date().toLocaleDateString(dateLocale, { weekday: 'long', month: 'long', day: 'numeric' });
 
   const initTitle = (i: InitiativeLite) => (locale === 'ar' && i.titleAr) || i.title;
+  /** Lead, Co-Lead or Member, in the page's language. */
+  const myTeamRole = (i: InitiativeLite) => {
+    const me = i.members?.find(m => memberId(m) === user.uid);
+    return teamRoleLabel(t, typeof me === 'object' ? me.role : undefined);
+  };
 
   // Initiatives per category, largest first.
   const byCategory = Object.entries(initiatives.reduce<Record<string, number>>((acc, i) => {
@@ -326,12 +333,12 @@ export default function DashboardHome() {
     { label: t('waitJoin'), stat: 'pendingJoin', href: '/dashboard/curator/roster', icon: 'people' },
     ...teamQueues,
     { label: t('waitRoleChanges'), stat: 'pendingRoleChanges', href: '/dashboard/curator/roster', icon: 'people' },
-    { label: t('waitActivities'), stat: 'pendingActivityRequests', href: '/dashboard/curator/activities', icon: 'bell' },
+    { label: t('waitActivities'), stat: 'pendingActivityRequests', href: '/dashboard/curator/activities', icon: 'ticket' },
     { label: t('waitResponses'), stat: 'activityResponses', href: '/dashboard/curator/activities', icon: 'check' },
   ] : isImpact ? [
     { label: t('waitPosts'), stat: 'pendingPosts', href: '/dashboard/impact/blogs', icon: 'pen' },
     ...teamQueues,
-    { label: t('waitActivities'), stat: 'pendingActivityRequests', href: '/dashboard/curator/activities', icon: 'bell' },
+    { label: t('waitActivities'), stat: 'pendingActivityRequests', href: '/dashboard/curator/activities', icon: 'ticket' },
   ] : stats.ledTeams > 0 || failedStats.has('ledTeams') ? [
     { label: t('waitTeamRequests'), stat: 'teamRequests', href: '/dashboard/shaper/my-projects', icon: 'people' },
   ] : [];
@@ -360,14 +367,14 @@ export default function DashboardHome() {
     { title: t('actionWriteBlog'), desc: t('actionWriteBlogDesc'), href: '/dashboard/curator/blogs', icon: 'pen' },
     { title: t('roleAssignments'), desc: t('dashRoleAssignmentsCardDesc'), href: '/dashboard/curator/members', icon: 'person' },
     { title: t('exportEmails'), desc: t('actionExportEmailsDesc'), href: '/dashboard/curator/exports', icon: 'download' },
-    { title: t('dashActivitiesCardTitle'), desc: t('dashActivitiesCardDesc'), href: '/dashboard/curator/activities', icon: 'check' },
+    { title: t('dashActivitiesCardTitle'), desc: t('dashActivitiesCardDesc'), href: '/dashboard/curator/activities', icon: 'ticket' },
   ] : isImpact ? [
     { title: t('dashInitiativesCardTitle'), desc: t('dashInitiativesCardDesc'), href: '/dashboard/curator/initiatives', icon: 'folder' },
     { title: t('actionWriteBlog'), desc: t('dashImpactWriteBlogDesc'), href: '/dashboard/impact/blogs', icon: 'pen' },
-    { title: t('dashActivitiesCardTitle'), desc: t('dashActivitiesCardDesc'), href: '/dashboard/curator/activities', icon: 'check' },
+    { title: t('dashActivitiesCardTitle'), desc: t('dashActivitiesCardDesc'), href: '/dashboard/curator/activities', icon: 'ticket' },
   ] : isShaper ? [
-    { title: t('myProjects'), desc: t('dashMyProjectsCardDesc'), href: '/dashboard/shaper/my-projects', icon: 'star' },
-    { title: t('myActivitiesTitle'), desc: t('dashMyActivitiesCardDesc'), href: '/dashboard/shaper/activities', icon: 'calendar' },
+    { title: t('profileActiveProjects'), desc: t('dashMyProjectsCardDesc'), href: '/dashboard/shaper/my-projects', icon: 'star' },
+    { title: t('myActivitiesTitle'), desc: t('dashMyActivitiesCardDesc'), href: '/dashboard/shaper/activities', icon: 'ticket' },
     { title: t('actionBrowseInitiatives'), desc: t('actionBrowseInitiativesDesc'), href: '/dashboard/shaper/initiatives', icon: 'search' },
     { title: t('actionPostBlog'), desc: t('actionPostBlogDesc'), href: '/dashboard/shaper/blogs', icon: 'pen' },
     { title: t('communityCharter'), desc: t('dashCharterCardDesc'), href: '/dashboard/shaper/charter', icon: 'file' },
@@ -421,6 +428,9 @@ export default function DashboardHome() {
           )}
         </section>
       )}
+
+      {/* What this member asked for, and where it stands */}
+      <MyRequestsPanel uid={user.uid} titleOf={id => { const i = initiatives.find(x => x.id === id); return i ? initTitle(i) : ''; }} />
 
       {/* What's next on the hub calendar */}
       <UpcomingPanel />
@@ -545,7 +555,7 @@ export default function DashboardHome() {
                       <span className={styles.liveText}>
                         <span className={styles.liveTitle}>{initTitle(i)}</span>
                         <span className={styles.liveMeta}>
-                          {[i.members?.find(m => memberId(m) === user.uid)?.role, i.category && tcat(i.category)].filter(Boolean).join(' · ')}
+                          {[myTeamRole(i), i.category && tcat(i.category)].filter(Boolean).join(' · ')}
                         </span>
                       </span>
                     </Link>
@@ -587,7 +597,7 @@ export default function DashboardHome() {
         )}
 
         {isImpact && (
-          <NeedsAttention items={needsAttention} statsLoading={statsLoading} t={t} initTitle={initTitle} href="/dashboard/impact/projects" />
+          <NeedsAttention items={needsAttention} statsLoading={statsLoading} t={t} initTitle={initTitle} href="/dashboard/curator/initiatives" />
         )}
       </div>
 
@@ -682,7 +692,7 @@ function NeedsAttention({ items, statsLoading, t, initTitle, href }: {
 }
 
 /** Nudges every member toward a complete public profile, the fields the
- *  "Our Shapers" page and initiative member lists actually show. */
+ *  Who We Are page and initiative member lists actually show. */
 function ProfileCompleteness({ user, t }: { user: UserProfile; t: ReturnType<typeof useTranslations> }) {
   const checks = [
     { done: !!user.photoURL, label: t('profileCheckPhoto') },

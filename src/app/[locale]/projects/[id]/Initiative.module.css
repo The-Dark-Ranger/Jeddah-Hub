@@ -278,7 +278,7 @@
 /* More initiatives */
 .related { margin-top: 4rem; padding-top: 2.5rem; border-top: 1px solid var(--border-color); }
 .relatedHead { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.relatedAll { font-size: .85rem; font-weight: 700; color: var(--primary-blue); }
+.relatedAll { display: inline-flex; align-items: center; min-height: 32px; font-size: .85rem; font-weight: 700; color: var(--primary-blue); }
 .relatedGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .relatedCard {
   display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;

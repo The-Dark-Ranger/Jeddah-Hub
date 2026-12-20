@@ -360,3 +360,13 @@
   transition: color .2s ease, border-color .2s ease;
 }
 .mobileSocial:hover { color: var(--primary-blue); border-color: var(--primary-blue); }
+
+/* Search: a button in the bar on wide screens, the menu's first row below. */
+.mobileSearch {
+  display: flex; align-items: center; gap: .75rem; flex-shrink: 0; min-height: 48px;
+  margin: 1rem 1.5rem .25rem; padding: 0 1rem; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--border-color); background: var(--background-alt);
+  font: inherit; font-size: .95rem; color: var(--text-muted); text-align: start;
+}
+.mobileSearch:focus-visible { outline: 2px solid var(--primary-blue); outline-offset: 2px; }
+@media (max-width: 900px) { .searchBtn { display: none; } }

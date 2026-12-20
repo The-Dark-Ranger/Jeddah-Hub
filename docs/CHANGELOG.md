@@ -5,6 +5,12 @@ which has the full description and how it was tested.
 
 ## December 2026
 
+### 20 December, evening (not yet live)
+- **Activities page** (`/activities`): what the hub is running now, and past (archived) activities, which had no page once they left the homepage. Ones a curator only hid aren't listed. Linked from the homepage, the footer and each activity.
+- **Search**, from the bar, the phone menu or Ctrl/⌘ K: pages, initiatives, activities and posts, in both languages, and the member's own pages inside the dashboard. It reads `/search-index.json`, which holds only what visitors can already see.
+- **Member Directory** in every member's dashboard: find people by name, role, initiative or bio, with their teams and social links. It shows public profiles only, never an email address.
+- **Getting Started** on a Shaper's Overview: complete your profile, sign the Charter, join an initiative. Each step is ticked when done, and the list goes away when all are, or when hidden.
+
 ### 20 December (not yet live)
 - Signing in:
   - **Forgot password?** on the sign-in page emails a link to choose a new password (once, within an hour). The page answers the same for any address, so it never shows who is a member. Until now only a curator could help.

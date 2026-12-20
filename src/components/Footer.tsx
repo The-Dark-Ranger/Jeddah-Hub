@@ -40,6 +40,7 @@ export default function Footer() {
     { href: '/',                label: tn('home') },
     { href: '/about',           label: tn('about') },
     { href: '/projects',        label: tn('projects') },
+    { href: '/activities',      label: tn('activities') },
     { href: '/news',            label: tn('news') },
     { href: '/contact',         label: tn('contact') },
   ];

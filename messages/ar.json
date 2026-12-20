@@ -47,7 +47,8 @@
     "newsletterSubtitle": "اشترك في نشرتنا البريدية الشهرية.",
     "newsletterSubscribing": "جارٍ الاشتراك…",
     "newsletterSuccessTitle": "بقيت خطوة واحدة! تحقّق من بريدك.",
-    "newsletterSuccessDetail": "أرسلنا إليك رابطاً لتأكيد اشتراكك. افتحه خلال ٧ أيام لتنضم إلى القائمة."
+    "newsletterSuccessDetail": "أرسلنا إليك رابطاً لتأكيد اشتراكك. افتحه خلال ٧ أيام لتنضم إلى القائمة.",
+    "allActivities": "عرض جميع الأنشطة"
   },
   "AboutPage": {
     "title": "من نحن",
@@ -190,7 +191,8 @@
     "embedLoading": "جارٍ تحميل الصفحة التفاعلية…",
     "embedReload": "إعادة التحميل",
     "embedNewTab": "فتح في علامة تبويب جديدة",
-    "embedClose": "الخروج من ملء الشاشة"
+    "embedClose": "الخروج من ملء الشاشة",
+    "allActivities": "جميع الأنشطة"
   },
   "BecomeShaperPage": {
     "title": "كن صانعاً",
@@ -332,7 +334,9 @@
     "mainNav": "التنقل الرئيسي",
     "switchLanguage": "English: التبديل إلى الإنجليزية",
     "skipToContent": "انتقل إلى المحتوى الرئيسي",
-    "signedInAs": "تم تسجيل الدخول باسم"
+    "signedInAs": "تم تسجيل الدخول باسم",
+    "search": "البحث",
+    "activities": "الأنشطة"
   },
   "Role": {
     "curator": "منسّق",
@@ -1137,7 +1141,23 @@
     "requestInitiative": "مبادرة مقترحة",
     "requestActivity": "نشاط أو ورشة عمل",
     "requestPost": "مقال للمراجعة",
-    "pwEasy": "كلمة المرور هذه سهلة التخمين. جرّب ثلاث كلمات أو أربعاً لا رابط بينها."
+    "pwEasy": "كلمة المرور هذه سهلة التخمين. جرّب ثلاث كلمات أو أربعاً لا رابط بينها.",
+    "directoryNav": "دليل الأعضاء",
+    "directoryTitle": "دليل الأعضاء",
+    "directorySubtitle": "ابحث عن زملائك الأعضاء، وتعرّف على ما يعملون عليه، وتواصل معهم.",
+    "directorySearchPh": "ابحث بالاسم أو الدور أو المبادرة…",
+    "directoryShapers": "الصنّاع",
+    "directoryAlumni": "الخرّيجون",
+    "startTitle": "خطواتك الأولى",
+    "startProgress": "أُنجز {done} من {total}",
+    "startHide": "إخفاء",
+    "startStepDone": "تم",
+    "startProfile": "أكمل ملفك الشخصي",
+    "startProfileText": "أضف اسمك وصورتك ونبذة قصيرة عنك.",
+    "startCharter": "وقّع ميثاق المجتمع",
+    "startCharterText": "اقرأ ما يلتزم به كل عضو.",
+    "startInitiative": "انضم إلى مبادرة",
+    "startInitiativeText": "اختر مبادرة تهمك واطلب الانضمام إليها."
   },
   "CharterPage": {
     "eyebrow": "مجتمع صنّاع العالم",
@@ -1533,5 +1553,28 @@
     "nextTitle": "ما القادم",
     "nextFailed": "تعذّر تحميل التقويم. حاول مرة أخرى بعد قليل.",
     "fromGoogle": "من تقويم Google الخاص بالمركز"
+  },
+  "ActivitiesPage": {
+    "title": "الأنشطة وورش العمل",
+    "subtitle": "شارك في ما يقدّمه المركز الآن، أو تصفّح ما قدّمناه من قبل.",
+    "current": "متاح الآن",
+    "past": "أنشطة سابقة",
+    "activity": "نشاط",
+    "workshop": "ورشة عمل",
+    "noneCurrent": "لا يوجد نشاط متاح حالياً. تابع أخبارنا لتعرف موعد النشاط القادم.",
+    "loadFailed": "تعذّر تحميل الأنشطة. يُرجى المحاولة بعد لحظات."
+  },
+  "Search": {
+    "title": "البحث في الموقع",
+    "placeholder": "ابحث في المبادرات والأنشطة والأخبار…",
+    "results": "النتائج",
+    "close": "إغلاق البحث",
+    "loading": "جارٍ البحث…",
+    "none": "لا نتائج عن «{query}».",
+    "failed": "تعذّر تحميل بعض النتائج. تحقّق من اتصالك وحاول مرة أخرى.",
+    "page": "صفحة",
+    "initiative": "مبادرة",
+    "activity": "نشاط",
+    "post": "خبر"
   }
 }

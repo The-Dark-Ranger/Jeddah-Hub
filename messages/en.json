@@ -47,7 +47,8 @@
     "newsletterSubtitle": "Subscribe to our monthly newsletter.",
     "newsletterSubscribing": "Subscribing…",
     "newsletterSuccessTitle": "Almost there! Check your inbox.",
-    "newsletterSuccessDetail": "We've sent you a link to confirm your subscription. Open it within 7 days to join the list."
+    "newsletterSuccessDetail": "We've sent you a link to confirm your subscription. Open it within 7 days to join the list.",
+    "allActivities": "See All Activities"
   },
   "AboutPage": {
     "title": "Who We Are",
@@ -190,7 +191,8 @@
     "embedLoading": "Loading the interactive page…",
     "embedReload": "Reload",
     "embedNewTab": "Open in a new tab",
-    "embedClose": "Exit full screen"
+    "embedClose": "Exit full screen",
+    "allActivities": "All Activities"
   },
   "BecomeShaperPage": {
     "title": "Become a Shaper",
@@ -332,7 +334,9 @@
     "mainNav": "Main navigation",
     "switchLanguage": "العربية: Switch to Arabic",
     "skipToContent": "Skip to main content",
-    "signedInAs": "Signed in as"
+    "signedInAs": "Signed in as",
+    "search": "Search",
+    "activities": "Activities"
   },
   "Role": {
     "curator": "Curator",
@@ -1137,7 +1141,23 @@
     "requestInitiative": "Proposed initiative",
     "requestActivity": "Activity or workshop",
     "requestPost": "Post for review",
-    "pwEasy": "That password is easy to guess. Try three or four unrelated words."
+    "pwEasy": "That password is easy to guess. Try three or four unrelated words.",
+    "directoryNav": "Member Directory",
+    "directoryTitle": "Member Directory",
+    "directorySubtitle": "Find fellow members, see what they work on, and get in touch.",
+    "directorySearchPh": "Search by name, role or initiative…",
+    "directoryShapers": "Shapers",
+    "directoryAlumni": "Alumni",
+    "startTitle": "Getting Started",
+    "startProgress": "{done} of {total} done",
+    "startHide": "Hide",
+    "startStepDone": "done",
+    "startProfile": "Complete your profile",
+    "startProfileText": "Add your name, a photo and a short bio.",
+    "startCharter": "Sign the Community Charter",
+    "startCharterText": "Read what every member agrees to.",
+    "startInitiative": "Join an initiative",
+    "startInitiativeText": "Pick one you care about and ask to join."
   },
   "CharterPage": {
     "eyebrow": "Global Shapers Community",
@@ -1533,5 +1553,28 @@
     "nextTitle": "What's next",
     "nextFailed": "The calendar couldn't load. Try again in a moment.",
     "fromGoogle": "From the hub's Google Calendar"
+  },
+  "ActivitiesPage": {
+    "title": "Activities & Workshops",
+    "subtitle": "Join what the hub is running now, or look back at what we have done.",
+    "current": "Happening Now",
+    "past": "Past Activities",
+    "activity": "Activity",
+    "workshop": "Workshop",
+    "noneCurrent": "Nothing is open right now. Follow our news to hear about the next one.",
+    "loadFailed": "The activities couldn't be loaded. Please try again in a moment."
+  },
+  "Search": {
+    "title": "Search the site",
+    "placeholder": "Search initiatives, activities, news…",
+    "results": "Results",
+    "close": "Close search",
+    "loading": "Searching…",
+    "none": "No results for \"{query}\".",
+    "failed": "Some results couldn't be loaded. Check your connection and try again.",
+    "page": "Page",
+    "initiative": "Initiative",
+    "activity": "Activity",
+    "post": "News"
   }
 }

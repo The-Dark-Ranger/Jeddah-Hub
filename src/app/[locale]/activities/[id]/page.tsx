@@ -3,6 +3,7 @@ import { setRequestLocale } from 'next-intl/server';
 import ActivityClient, { type Activity } from './ActivityClient';
 import { getInitiatives } from '@/lib/publicData';
 import { activityPath, slugify } from '@/lib/slug';
+import { isPublicActivity } from '@/lib/listedActivities';
 import { alternateLanguages, SITE_URL } from '@/lib/seo';
 
 /* Built on first visit (no list ahead of time), then served from the CDN
@@ -14,9 +15,10 @@ export function generateStaticParams() { return []; }
 const decode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
 
 /* URLs resolve the same way the browser fallback does: `slug` field, then a
- * slug of the title, then a bare doc id. Only Hub Activities match. */
+ * slug of the title, then a bare doc id. Only Hub Activities match, and a
+ * hidden one is treated as not there. */
 function findActivity(all: Record<string, unknown>[], rawId: string): Activity | null {
-  const activities = all.filter(d => d.type === 'hub_activity') as unknown as Activity[];
+  const activities = all.filter(isPublicActivity) as unknown as Activity[];
   return activities.find(a => a.slug === rawId)
     ?? activities.find(a => slugify(a.title || '') === rawId)
     ?? activities.find(a => a.id === rawId)

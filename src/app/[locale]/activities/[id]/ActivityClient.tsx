@@ -25,6 +25,8 @@ interface Highlight { name: string; tag: string; }
 export interface Activity {
   id: string;
   title: string;
+  /** False when hidden: then it is on no public page. */
+  active?: boolean;
   eyebrow?: string;
   subtitle?: string;
   description?: string;
@@ -103,6 +105,8 @@ export default function ActivityClient({ initial }: { initial?: Activity | null 
         }
 
         if (cancelled) return;
+        // Hidden: not on the site, so the same as not there.
+        if (data && data.active !== true) data = null;
         if (data) {
           setActivity(data);
           const canonical = data.slug || slugify(data.title);

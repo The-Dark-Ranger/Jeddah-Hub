@@ -145,6 +145,13 @@ export default function CalendarPage() {
   const involvesMe = (e: CalendarEvent) => e.createdBy === access.uid || !!e.allMembers || e.people.some(p => p.userId === access.uid);
   const occs = all.filter(o => kinds.includes(o.event.kind) && (!mine || involvesMe(o.event)));
 
+  // Laptops: what's next, beside the month or week, whichever period is shown.
+  const soon = useMemo(() => expandOccurrences(events, today, addDays(today, 60)), [events, today]);
+  const upNext = soon
+    .filter(o => o.endDate >= today && kinds.includes(o.event.kind) && (!mine || involvesMe(o.event)))
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.event.startTime ?? '').localeCompare(b.event.startTime ?? ''))
+    .slice(0, 6);
+
   // The open event as it is now, so its replies and invite status update while it's open.
   // Gone (deleted, by anyone): nothing to show.
   const liveEvent = open?.type === 'event' ? events.find(e => e.id === open.occ.event.id) : undefined;
@@ -363,6 +370,7 @@ export default function CalendarPage() {
             {Array.from({ length: wide ? 35 : 7 }, (_, i) => <span key={i} />)}
           </div>
         ) : (
+          <div className={wide && view !== 'list' ? styles.withRail : undefined}>
           <div className={styles.surface} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
             {view === 'list'
               ? <ListView from={listFrom} days={listDays} today={today} occs={occs} clashKeys={clashKeys} onOpen={openEvent} onMore={() => setListDays(n => n + LIST_DAYS)} />
@@ -372,6 +380,34 @@ export default function CalendarPage() {
                 : wide
                   ? <WeekColumns start={wStart} today={today} occs={occs} clashKeys={clashKeys} onOpen={openEvent} onAdd={access.canAdd ? newEvent : undefined} />
                   : <WeekStrip start={wStart} today={today} occs={occs} selected={selected} onSelect={pickDay} />}
+          </div>
+          {wide && view !== 'list' && (
+            <aside className={styles.rail} aria-labelledby="cal-up-next">
+              <h2 id="cal-up-next" className={styles.railTitle}>{t('upNext')}</h2>
+              {upNext.length === 0 ? <p className={styles.railEmpty}>{t('nothingSoon')}</p> : (
+                <ul className={styles.railList}>
+                  {upNext.map(o => (
+                    <li key={o.key}>
+                      <button type="button" className={`${styles.railItem} ${kindClass[o.event.kind]}`} onClick={() => { goTo(o.date, o.event.id); openEvent(o); }}>
+                        <span className={styles.railDate} aria-hidden="true">
+                          <b>{f.date(o.date, { day: 'numeric' })}</b><small>{f.date(o.date, { month: 'short' })}</small>
+                        </span>
+                        <span className={styles.railText}>
+                          <span className={styles.railName}>{f.title(o.event)}</span>
+                          <small>
+                            {o.date === today ? t('today') : f.date(o.date, { weekday: 'long' })}
+                            {o.event.startTime ? ` · ${f.time(o.event.startTime)}` : ''}
+                            {f.location(o.event) ? ` · ${f.location(o.event)}` : ''}
+                          </small>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <button type="button" className={styles.link} onClick={() => setView('list')}>{t('seeAllUpcoming')}</button>
+            </aside>
+          )}
           </div>
         )}
 

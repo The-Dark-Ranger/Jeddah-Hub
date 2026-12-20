@@ -21,14 +21,32 @@ interface Props {
   className?: string;
   /** Load the photo right away (above the fold) instead of lazily. */
   eager?: boolean;
+  /** Show the whole photo, never cropped: fitted inside the frame over a
+   *  blurred copy of itself. For logos and posters, which cropping cuts. */
+  fit?: boolean;
+  /** How wide it's shown (the `sizes` attribute), so screens pick a sharp copy. */
+  sizes?: string;
 }
 
 /** An initiative's cover photo, used on the Initiatives page and in the
  *  initiative dashboards. Without a photo, or when it fails to load, it
  *  shows a designed cover instead: the initiative's colour as a gradient
  *  with its monogram and two soft rings, so every card keeps its shape. */
-export default function InitiativeCover({ src, title, accent, imgClassName, className, eager }: Props) {
+export default function InitiativeCover({ src, title, accent, imgClassName, className, eager, fit, sizes }: Props) {
   const [failed, setFailed] = useState(false);
+  if (src && !failed && fit) {
+    // The card-sized copy, and the full photo for sharp (high-density) screens.
+    const sized = sizedPhoto(src, 768);
+    const srcSet = sized !== src ? `${sized} 768w, ${src} 1600w` : undefined;
+    const load = eager ? undefined : 'lazy' as const;
+    return (
+      <span className={styles.fit + (className ? ' ' + className : '')}>
+        <img src={sized} alt="" className={styles.fitBackdrop} loading={load} decoding="async" aria-hidden="true" />
+        <img src={sized} srcSet={srcSet} sizes={srcSet ? sizes : undefined} alt="" className={styles.fitImg + (imgClassName ? ' ' + imgClassName : '')}
+          loading={load} decoding="async" fetchPriority={eager ? 'high' : undefined} onError={() => setFailed(true)} />
+      </span>
+    );
+  }
   if (src && !failed) {
     // A card-sized copy, except for the large above-the-fold cover.
     return <img src={eager ? src : sizedPhoto(src, 768)} alt="" className={imgClassName} loading={eager ? undefined : 'lazy'} decoding="async" onError={() => setFailed(true)} />;

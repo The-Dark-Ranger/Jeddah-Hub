@@ -263,6 +263,12 @@ that the activity and form are on and open, every answer checked against
 that form's own questions (type, options, 1 to 5 ratings, lengths, required
 ones), and one response per email per form.
 
+**Hidden and archived.** Two separate switches
+([`listedActivities.ts`](../src/lib/listedActivities.ts)). Hidden (`active`
+false) takes an activity off every public page, its own included, and off
+search, the sitemap and the calendar. Archived moves a visible activity from
+the homepage to Past Activities.
+
 **Date and reminders.** An activity's start is a Jeddah date and time
 ([`activityTime.ts`](../src/lib/activityTime.ts)). It gives the page its **Add to
 calendar** button, and decides when the reminder goes out (section 10). Without
@@ -583,6 +589,8 @@ flowchart LR
 - A curator links the hub's Google account once
   ([GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md)). Until then events still save, but
   no invites are sent.
+- Visible Hub Activities with a start date show as read-only Public events,
+  linked to their page ([`store.ts`](../src/lib/calendar/store.ts)).
 - [`calendarGoogle.ts`](../src/lib/calendarGoogle.ts) copies events both ways.
   The link's key is kept where no browser can read it.
 
@@ -594,6 +602,9 @@ bar, the phone menu or Ctrl/⌘ K. It loads
 the title, a line of text and the address of each initiative, listed activity
 and published post. That is only what visitors can already see, kept by the CDN
 for a minute. Inside the dashboard it also finds the member's own pages.
+Results come grouped by kind, best first, and a word one typo away still
+matches ([`searchIndex.ts`](../src/lib/searchIndex.ts)). What the reader opened
+recently is kept on their device only.
 
 The **Member Directory** (Dashboard > Member Directory) lists people by name,
 role, initiative and bio. It reads `public_profiles` and the initiatives' teams,

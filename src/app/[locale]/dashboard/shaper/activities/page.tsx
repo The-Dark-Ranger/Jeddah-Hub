@@ -290,7 +290,7 @@ export default function MyHubActivitiesPage() {
                       </button>
                       {/* Archiving something still live also asks to hide it, as on the curators' page. */}
                       <button type="button" className={styles.toggleBtn + ' ' + styles.toggleOff} disabled={busy}
-                        onClick={() => requestChange(a, { archived: !a.archived, ...(!a.archived && a.active ? { active: false } : {}) })}>
+                        onClick={() => requestChange(a, { archived: !a.archived })}>
                         {a.archived ? t('unarchiveActivity') : t('archiveActivity')}
                       </button>
                     </>

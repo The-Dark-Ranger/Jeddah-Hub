@@ -38,7 +38,8 @@ function Spotlight({ project, t, catLabel }: {
       style={{ '--spot-accent': accent } as React.CSSProperties}
     >
       <div className={styles.spotlightMedia}>
-        <InitiativeCover src={cover} title={title} accent={accent} imgClassName={styles.spotlightImg} className={styles.spotlightCover} eager />
+        <InitiativeCover src={cover} title={title} accent={accent} imgClassName={styles.spotlightImg} className={styles.spotlightCover} eager fit
+          sizes="(max-width: 900px) 100vw, 560px" />
         <span className={styles.spotlightTag}>{t('spotlight')}</span>
       </div>
       <div className={styles.spotlightBody}>
@@ -90,7 +91,8 @@ function ProjectCard({ project, archived, t, catLabel, index = 0 }: {
       style={{ '--card-index': index } as React.CSSProperties}
     >
       <div className={styles.cardSlider}>
-        <InitiativeCover src={coverImg} title={title} accent={accentColor} imgClassName={styles.cardSliderImg} />
+        <InitiativeCover src={coverImg} title={title} accent={accentColor} imgClassName={styles.cardSliderImg} fit
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px" />
       </div>
       <div className={styles.cardAccent} style={{ background: accentColor }} />
       <div className={styles.cardBody}>

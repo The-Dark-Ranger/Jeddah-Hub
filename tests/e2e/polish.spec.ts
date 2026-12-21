@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { searchEntries, type SearchEntry } from '../../src/lib/searchIndex';
-import { ACTIVE_ACTIVITIES, PEOPLE, expectNoSidewaysScroll, signIn, watchErrors } from './helpers';
+import { ACTIVE_ACTIVITIES, PEOPLE, PHOTO_URI, expectNoSidewaysScroll, signIn, watchErrors } from './helpers';
 
 const testDb = () => getFirestore(getApps()[0] ?? initializeApp({ projectId: 'demo-jeddah-hub' }));
 
@@ -127,4 +127,39 @@ test('initiative pictures are shown whole, never cropped', async ({ page }) => {
     imgs.filter(i => i.closest('a[href*="/projects/"]')).map(i => getComputedStyle(i).objectFit));
   expect(fits.length).toBeGreaterThan(0);
   expect(new Set(fits)).toEqual(new Set(['contain']));
+});
+
+test('on a phone, initiatives read at full size and no text is tiny', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const path of ['/en/projects', '/ar/projects', '/en/projects/green-jeddah']) {
+    await page.goto(path);
+    await expectNoSidewaysScroll(page);
+    const smallest = await page.evaluate(() => {
+      let min = 99;
+      for (const el of Array.from(document.querySelectorAll('main *'))) {
+        const own = Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent!.trim().length > 1);
+        if (own && (el as HTMLElement).offsetParent) min = Math.min(min, parseFloat(getComputedStyle(el).fontSize));
+      }
+      return { min, root: parseFloat(getComputedStyle(document.documentElement).fontSize) };
+    });
+    expect(smallest.root, path).toBe(16);
+    expect(smallest.min, path).toBeGreaterThanOrEqual(12.8);
+  }
+  await page.goto('/en/projects');
+  const desc = page.locator('[class*="cardDesc"]').first();
+  expect(parseFloat(await desc.evaluate(el => getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+});
+
+test('the directory shows photos stored inline on a profile, and no stray photo in its banner', async ({ page }) => {
+  const ref = testDb().doc(`public_profiles/${PEOPLE.vice.uid}`);
+  await ref.set({ photoURL: PHOTO_URI }, { merge: true });
+  try {
+    await signIn(page, PEOPLE.shaper);
+    await page.goto('/en/dashboard/shaper/directory');
+    const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: PEOPLE.vice.name }) });
+    await expect(card.locator('img[src^="data:image/jpeg"]')).toHaveCount(1);
+    await expect(page.locator('header img')).toHaveCount(0);
+  } finally {
+    await ref.update({ photoURL: '' });
+  }
 });

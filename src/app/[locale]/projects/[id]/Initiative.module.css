@@ -32,12 +32,12 @@
 }
 
 .heroCategoryTag {
-  font-size: max(12px, 0.68rem); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  font-size: max(13px, 0.68rem); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
   padding: 0.22rem 0.65rem; border-radius: 4px;
 }
 
 .statusBadge {
-  font-size: max(12px, 0.7rem); font-weight: 700; padding: 0.22rem 0.65rem;
+  font-size: max(13px, 0.7rem); font-weight: 700; padding: 0.22rem 0.65rem;
   border-radius: 4px; text-transform: uppercase; letter-spacing: 0.04em;
 }
 .statusActive   { background: rgba(16,185,129,0.1); color: var(--success); }
@@ -84,7 +84,7 @@
   font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1;
 }
 .statLabel {
-  font-size: max(12px, 0.75rem); font-weight: 600; text-transform: uppercase;
+  font-size: max(13px, 0.75rem); font-weight: 600; text-transform: uppercase;
   letter-spacing: 0.07em; color: var(--text-muted);
 }
 
@@ -156,7 +156,7 @@
 }
 
 .teamRole {
-  font-size: max(12px, 0.75rem); color: var(--text-muted); font-weight: 500;
+  font-size: max(13px, 0.75rem); color: var(--text-muted); font-weight: 500;
 }
 
 /* Loading/404 */
@@ -173,29 +173,33 @@
   .hero { padding: 2.5rem 1.25rem 2.5rem; }
   .container { padding: 0 1.25rem; }
   .heroTitle { font-size: 1.8rem; }
-  .heroDescription { font-size: 1rem; line-height: 1.7; margin-bottom: 1.25rem; }
+  .heroDescription { font-size: 1.05rem; line-height: 1.7; margin-bottom: 1.25rem; }
   .heroBadges { gap: 0.4rem; margin-bottom: 1rem; }
   .heroMeta { gap: 0.6rem; }
-  .datePill, .memberCount { font-size: max(12px, 0.78rem); padding: 0.35rem 0.7rem; }
-  .sectionBody { font-size: 0.95rem; line-height: 1.75; }
+  .datePill, .memberCount { font-size: max(13px, 0.78rem); padding: 0.35rem 0.7rem; }
+  .sectionBody, .storyBody .sectionBody { font-size: 1.02rem; line-height: 1.75; }
+  .storyLabel { font-size: 1.1rem; }
+  .factRow dt { font-size: .92rem; }
+  .factRow dd { font-size: .98rem; }
+  .relatedName { font-size: 1.05rem; }
+  .relatedAll { font-size: .95rem; min-height: 44px; }
   .statCallout { padding: 0.75rem 1.1rem; margin-bottom: 1rem; }
   .statValue { font-size: 1.25rem; }
   .impactAreaTags { gap: 0.45rem; }
-  .impactAreaTag { padding: 0.3rem 0.75rem; font-size: 0.8rem; }
+  .impactAreaTag { padding: 0.35rem 0.8rem; font-size: 0.875rem; }
   /* Two per row reads better than one tall column on a phone. */
   .teamGrid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.5rem; }
   .teamCard { padding: 0.65rem 0.75rem; gap: 0.6rem; }
   .teamAvatar { width: 32px; height: 32px; font-size: 0.82rem; }
-  .teamName { font-size: 0.85rem; }
+  .teamName { font-size: 0.92rem; }
   /* 2.5rem of whitespace between every block is a lot on a small screen. */
-  .back { margin-top: 1.5rem; font-size: 0.82rem; }
+  .back { margin-top: 1.5rem; font-size: 0.92rem; min-height: 44px; display: inline-flex; align-items: center; }
 }
 @media (max-width: 400px) {
   .page { padding-bottom: 3rem; }
   .hero { padding: 2rem 0.75rem 2rem; }
   .container { padding: 0 0.75rem; }
-  .heroTitle { font-size: 1.5rem; }
-  .heroDescription { font-size: 0.92rem; }
+  .heroTitle { font-size: 1.6rem; }
   .heroMeta { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 0.5rem; }
   .datePill, .memberCount { width: 100%; box-sizing: border-box; }
   .teamGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -244,7 +248,7 @@
   padding: 1.35rem 1.35rem 1.4rem;
   display: flex; flex-direction: column; gap: 1.25rem;
 }
-.factsTitle { margin: 0; font-size: max(12px, .78rem); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); }
+.factsTitle { margin: 0; font-size: max(13px, .78rem); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); }
 .factsList { margin: 0; display: flex; flex-direction: column; }
 .factRow { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--border-color); }
 .factRow:first-child { padding-top: 0; }
@@ -256,14 +260,14 @@
 .factDotActive { background: var(--success); box-shadow: 0 0 0 4px color-mix(in srgb, var(--success) 20%, transparent); }
 
 .timeline { display: flex; flex-direction: column; gap: .5rem; }
-.timelineHead, .timelineDates { display: flex; justify-content: space-between; font-size: max(12px, .78rem); color: var(--text-muted); }
+.timelineHead, .timelineDates { display: flex; justify-content: space-between; font-size: max(13px, .78rem); color: var(--text-muted); }
 .timelineHead span:first-child { font-weight: 700; color: var(--text-main); }
 .timelineTrack { height: 8px; border-radius: 999px; background: var(--background-alt); overflow: hidden; }
 .timelineFill { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--hero-color, var(--primary-blue)), color-mix(in srgb, var(--hero-color, var(--primary-blue)) 60%, #fff)); }
 
 .factsAreas { display: flex; flex-direction: column; gap: .6rem; }
-.factsAreasTitle { font-size: max(12px, .78rem); font-weight: 700; color: var(--text-main); }
-.factsAreas .impactAreaTag { font-size: max(12px, .78rem); padding: .3rem .7rem; border-radius: 999px; }
+.factsAreasTitle { font-size: max(13px, .78rem); font-weight: 700; color: var(--text-main); }
+.factsAreas .impactAreaTag { font-size: max(13px, .78rem); padding: .3rem .7rem; border-radius: 999px; }
 
 .factsActions { display: flex; flex-direction: column; gap: .6rem; }
 .copyBtn {
@@ -288,7 +292,7 @@
 .relatedCard:hover { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(15, 23, 42, .1); }
 .relatedImg { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: var(--background-alt); }
 .relatedBody { display: flex; flex-direction: column; gap: .3rem; padding: .9rem 1rem 1.1rem; }
-.relatedCat { font-size: max(12px, .7rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.relatedCat { font-size: max(13px, .7rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .relatedName { font-weight: 700; color: var(--text-main); line-height: 1.35; }
 
 @media (max-width: 960px) {

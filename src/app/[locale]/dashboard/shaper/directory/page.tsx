@@ -22,7 +22,7 @@ import { useDialog } from '@/components/dashboard/useDialog';
 import { normalizeRole } from '@/lib/role';
 import { roleStyle } from '@/lib/roleColors';
 import { useRoleLabel } from '@/lib/roleLabel';
-import { safeExternalUrl, safePhotoUrl, sizedPhoto } from '@/lib/sanitize';
+import { safeExternalUrl, safeImageSrc, sizedPhoto } from '@/lib/sanitize';
 import { initiativePath } from '@/lib/slug';
 import { errorCode, isLeadRole, memberId, type MemberEntry } from '@/lib/types';
 import styles from './Directory.module.css';
@@ -65,7 +65,9 @@ function SocialLinks({ p, name, large }: { p: Profile; name: string; large?: boo
 }
 
 function Avatar({ p, name, size }: { p: Profile; name: string; size: 'card' | 'large' }) {
-  const photo = safePhotoUrl(p.photoURL ?? '');
+  // Most profile photos are stored inline (data:image/...), a few as
+  // /api/media files: both are accepted, anything else is not loaded.
+  const photo = safeImageSrc(p.photoURL);
   const cls = size === 'large' ? styles.avatarLarge : styles.avatar;
   return photo
     ? <img src={sizedPhoto(photo, size === 'large' ? 384 : 192)} alt="" className={cls} loading="lazy" decoding="async" />
@@ -160,11 +162,6 @@ export default function Directory() {
           <div><dt>{t('directoryShapers')}</dt><dd>{count('shaper')}</dd></div>
           <div><dt>{t('directoryStatOnTeams')}</dt><dd>{onTeams}</dd></div>
         </dl>
-        <div className={styles.faces} aria-hidden="true">
-          {people.filter(p => safePhotoUrl(p.photoURL ?? '')).slice(0, 6).map(p => (
-            <img key={p.id} src={sizedPhoto(safePhotoUrl(p.photoURL ?? ''), 96)} alt="" loading="lazy" decoding="async" />
-          ))}
-        </div>
       </header>
 
       <div className={styles.toolbar}>

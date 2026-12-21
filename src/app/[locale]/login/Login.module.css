@@ -72,7 +72,7 @@
   font-size: .9rem; font-weight: 600; color: var(--text-main); line-height: 1.4;
 }
 .keepRow input { width: 18px; height: 18px; margin-top: .1rem; flex-shrink: 0; accent-color: var(--primary-blue); }
-.keepHint { display: block; font-size: max(12px, .8rem); font-weight: 500; color: var(--text-muted); }
+.keepHint { display: block; font-size: max(13px, .8rem); font-weight: 500; color: var(--text-muted); }
 
 .submitBtn {
   width: 100%;
@@ -121,7 +121,7 @@
 
 .confirmTitle:focus { outline: none; } /* focused only to be read out */
 .address { font-weight: 700; color: var(--text-main); overflow-wrap: anywhere; }
-.fieldHint { margin: .4rem 0 0; font-size: max(12px, .8rem); color: var(--text-muted); }
+.fieldHint { margin: .4rem 0 0; font-size: max(13px, .8rem); color: var(--text-muted); }
 
 /* The password's label, with the way out for someone who forgot it. */
 .labelRow { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }

@@ -5,7 +5,13 @@ the full description and how it was tested.
 
 ## December 2026
 
-### 21 December (not yet live)
+### 21 December, phones (not yet live)
+- Text on phones is no longer shrunk: an old rule made everything about 6% smaller on screens under 480px. No text anywhere is smaller than 13px (it was 12px).
+- Initiatives on phones: taller pictures, larger titles and descriptions (four lines instead of three), larger labels and links. The initiative page's story, facts and team read larger too.
+- Buttons and links on phones (dashboard actions, tabs, the footer's small print) are tall enough to tap. Every public and dashboard page was checked at 360px and 390px wide: none is wider than the screen.
+- Fixed: the Member Directory showed letters instead of most members' photos (photos saved inside a profile were refused), and its banner showed a single stray photo. Cards and profiles now show every photo, and the banner has none.
+
+### 21 December
 - Hub Activities, clearer switches:
   - **Hidden** takes an activity off the whole site: the homepage, the Activities page, search, the sitemap, the calendar and its own page.
   - **Move to past events** (archive) moves a visible activity from the homepage to Past Activities. It no longer hides it too.

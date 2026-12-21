@@ -16,7 +16,7 @@
 .tab:hover { color: var(--text-main); }
 .tabActive { background: var(--primary-fill); border-color: var(--primary-blue); color: #fff; }
 .tabActive:hover { color: #fff; }
-.tabCount { font-size: max(12px, .72rem); padding: .05rem .45rem; border-radius: 999px; background: rgba(0, 0, 0, .08); }
+.tabCount { font-size: max(13px, .72rem); padding: .05rem .45rem; border-radius: 999px; background: rgba(0, 0, 0, .08); }
 .tabActive .tabCount { background: rgba(255, 255, 255, .22); }
 .error { color: #dc2626; font-size: .85rem; font-weight: 600; margin-bottom: .75rem; }
 .empty { padding: 1.5rem 0; text-align: center; color: var(--text-muted); font-size: .9rem; }
@@ -34,7 +34,7 @@
 }
 .names { display: flex; flex-direction: column; min-width: 0; }
 .name { font-weight: 700; font-size: .92rem; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.email { font-size: max(12px, .78rem); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.email { font-size: max(13px, .78rem); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .segment {
   flex-shrink: 0; display: inline-flex; padding: 3px; border-radius: 10px;
   background: var(--background-alt); border: 1px solid var(--border-color);
@@ -67,7 +67,7 @@
 /* ── Row actions: status buttons (or role tag) + Remove ── */
 .actions { flex-shrink: 0; display: flex; align-items: center; gap: .5rem; }
 .roleTag {
-  padding: .35rem .75rem; border-radius: 999px; font-size: max(12px, .78rem); font-weight: 700;
+  padding: .35rem .75rem; border-radius: 999px; font-size: max(13px, .78rem); font-weight: 700;
   background: var(--primary-blue-glow); color: var(--primary-blue);
 }
 .removeBtn {
@@ -99,4 +99,9 @@
   .actions { justify-content: space-between; flex-wrap: wrap; }
   .actions .segment { flex: 1 1 100%; }
   .pwBtn, .removeBtn { flex: 1 1 0; min-height: 40px; }
+}
+
+/* Phones: buttons tall and large enough to read and tap. */
+@media (max-width: 640px) {
+  .segBtn, .pwBtn, .removeBtn { min-height: 40px; font-size: .875rem; }
 }

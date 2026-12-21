@@ -49,7 +49,7 @@
 .col { display: flex; flex-direction: column; gap: .6rem; }
 
 .colTitle {
-  font-size: max(12px, .78rem); font-weight: 700; text-transform: uppercase;
+  font-size: max(13px, .78rem); font-weight: 700; text-transform: uppercase;
   letter-spacing: .1em; color: var(--text-main);
   padding-bottom: .4rem; margin-bottom: .2rem;
   border-bottom: 1px solid var(--border-color);
@@ -195,4 +195,9 @@
 @media (prefers-reduced-motion: reduce) {
   .ctaPrimary, .ctaSecondary, .socialIcon, .backToTop { transition: none; }
   .ctaPrimary:hover, .ctaSecondary:hover, .socialIcon:hover, .backToTop:hover { transform: none; }
+}
+
+/* Phones: the small print stays readable. */
+@media (max-width: 640px) {
+  .location, .networkText, .copyright { font-size: .875rem; }
 }
